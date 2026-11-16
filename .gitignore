@@ -1,0 +1,7 @@
+# ---- Data and model files (too big for GitHub) ----
+data/
+checkpoints/
+*.pt
+*.pth
+*.tgz
+*.h5
