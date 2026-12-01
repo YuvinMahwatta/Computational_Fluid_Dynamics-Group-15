@@ -1,7 +1,30 @@
-# ---- Data and model files (too big for GitHub) ----
+# Python and Jupyter
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# Data and generated model artifacts
 data/
 checkpoints/
+data/raw/
+data/processed/
+results/checkpoints/
+results/histories/
+results/metrics/
+results/figures/
 *.pt
 *.pth
 *.tgz
 *.h5
+*.hdf5
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local team planning document
+TEAM_WORK_PLAN.md
