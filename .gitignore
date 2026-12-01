@@ -5,7 +5,9 @@ __pycache__/
 .venv/
 venv/
 
-# Local datasets and generated model artifacts
+# Data and generated model artifacts
+data/
+checkpoints/
 data/raw/
 data/processed/
 results/checkpoints/
