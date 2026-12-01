@@ -1,0 +1,9 @@
+# Install a CUDA-enabled PyTorch build first using the official PyTorch selector.
+# PyTorch is intentionally not pinned here because its package index URL selects the CUDA runtime.
+neuraloperator==2.0.0
+numpy>=2.0,<3.0
+matplotlib>=3.9,<4.0
+PyYAML>=6.0,<7.0
+h5py>=3.12,<4.0
+jupyterlab>=4.0,<5.0
+nbclient>=0.10,<1.0
