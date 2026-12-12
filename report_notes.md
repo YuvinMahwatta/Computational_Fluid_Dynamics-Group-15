@@ -91,18 +91,18 @@ The U-Net has only real weights, so this rule does not change its count.
 
 - Notebook 04 has only been run on synthetic data. Those results show that the code works. They
   do not show which model is better, so they must not be reported.
-- Notebook 04 cannot run from start to finish at the moment. The current notebook 00 no longer
-  has the shared functions for loading, training, error and timing. Sections 1 and 2 describe
-  the earlier version of those functions (commit `d93914a`). Check these notes again when the
-  functions are back.
+- Notebook 04 now runs from start to finish with the updated notebook 00. Sections 1 and 2 match
+  the error and timing functions in that version.
+- The real-data comparison is not done yet. It must use the data split made with seed 42 for both
+  models.
 - If the official `neuralop` package is missing, the code can use a simple test-only FNO. Its
   results must never be reported.
 
 **Limits of the synthetic data in notebook 04**
 
 - It is made from simple waves, not from a fluid simulation.
-- Its 64 and 128 grids do not line up exactly, and its target depends on the grid spacing. It
-  cannot show how well a model works at a new resolution.
+- Its 64 grid is every second point of its 128 grid, so the two line up. But the waves are too
+  simple to show how well a model works at a new resolution of real flow.
 
 **Limits of the method**
 
