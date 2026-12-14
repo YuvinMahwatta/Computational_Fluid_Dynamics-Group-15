@@ -1,7 +1,14 @@
 # Demo and backup video guide
 
-For the live demo and the backup video (U-Net member 2 and FNO member 3). The demo uses
-`notebooks/06_demo.ipynb`. It trains nothing, so it takes well under a minute.
+| | |
+|---|---|
+| **Owner** | Senuli Wickramage (U-Net member 2) with Hashan Kumara (FNO member 3) |
+| **Files** | `docs/demo_script.md`, `notebooks/06_demo.ipynb` |
+| **Status** | In progress - the guide is written, the backup video is not recorded yet |
+| **Depends on** | The data, and the U-Net and FNO checkpoints |
+| **Used by** | The live demo and the backup video |
+
+The demo uses `notebooks/06_demo.ipynb`. It trains nothing, so it takes well under a minute.
 
 ## Before the demo (do this once, not on stage)
 
