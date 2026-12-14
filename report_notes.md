@@ -1,7 +1,19 @@
 # Report notes: how we compare the U-Net and the FNO
 
-These notes explain our evaluation method in simple English. The final results on the real data are
-in section 5. The method is in `notebooks/04_evaluation_and_comparison.ipynb`.
+| | |
+|---|---|
+| **Owner** | Hashan Kumara (FNO member 3, evaluation and integration) |
+| **Files** | `report_notes.md`, `notebooks/04_evaluation_and_comparison.ipynb` |
+| **Status** | Done - final real-data results are in section 5 |
+| **Depends on** | The trained U-Net and FNO checkpoints and notebook 04 |
+| **Used by** | The written report |
+
+## What this does
+
+These notes explain our evaluation method in simple English: how we measure error, time and
+model size, why the comparison is fair, the final results and the limitations. The method is in
+`notebooks/04_evaluation_and_comparison.ipynb`. Section 5 holds the final results on the real
+data.
 
 **The task:** both models get a force field and predict the vorticity field (how much the
 fluid spins at each point). Both are trained on a 64 x 64 grid and tested on 64 x 64 and
@@ -173,3 +185,9 @@ What the results show:
 - A few seeds give only a rough idea of how much training runs differ.
 - Times depend on the computer and the batch size. Larger batches could change which model is faster.
 - We do not time a traditional solver, so we cannot say how much faster the models are than one.
+
+## Related files
+
+- Module page for the evaluation notebook: [`docs/modules/04_evaluation_and_comparison.md`](docs/modules/04_evaluation_and_comparison.md)
+- Results of the other U-Net sizes (base 6 and base 8) and the CPU runs: [`docs/unet_report_section.md`](docs/unet_report_section.md)
+- The dataset: [`data/README.md`](data/README.md)
