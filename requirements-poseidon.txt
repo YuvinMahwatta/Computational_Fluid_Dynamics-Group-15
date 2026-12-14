@@ -1,0 +1,15 @@
+# Separate environment for notebooks/07_poseidon_foundation_model.ipynb only.
+# Do NOT install this into the main .venv: Poseidon's own package pins old versions
+# (torch 2.0.1, transformers 4.29.2) that would break the main environment.
+#
+# 1) python -m venv .venv-poseidon   (Python 3.10, 3.11 or 3.12)
+# 2) activate it, then install the same CUDA PyTorch as the main environment
+#    (https://pytorch.org/get-started/locally/)
+# 3) pip install -r requirements-poseidon.txt
+# 4) pip install --no-deps git+https://github.com/camlab-ethz/poseidon.git
+transformers==4.46.3
+huggingface_hub
+safetensors
+numpy
+matplotlib
+ipykernel
