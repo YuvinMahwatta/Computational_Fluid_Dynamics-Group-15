@@ -1,7 +1,7 @@
 # Report notes: how we compare the U-Net and the FNO
 
-These notes explain our evaluation method in simple English. They contain no results.
-The method is in `notebooks/04_evaluation_and_comparison.ipynb`.
+These notes explain our evaluation method in simple English. The final results on the real data are
+in section 5. The method is in `notebooks/04_evaluation_and_comparison.ipynb`.
 
 **The task:** both models get a force field and predict the vorticity field (how much the
 fluid spins at each point). Both are trained on a 64 x 64 grid and tested on 64 x 64 and
@@ -73,7 +73,8 @@ The U-Net has only real weights, so this rule does not change its count.
 **Both models are designed to be trained in the same way:**
 
 - They share the same data loader, normalisation, loss, optimiser and learning-rate schedule.
-- Each model has three candidate settings to try.
+- Both final models used the same training settings (see section 5).
+- The tuning was not equal: we tried three FNO settings but only one U-Net setting (see section 6).
 
 **The team must still check these points, because the code does not enforce them:**
 
@@ -87,16 +88,69 @@ The U-Net has only real weights, so this rule does not change its count.
       131,961 and 144,565 parameters. The team should pick a final U-Net and a final FNO that
       are close in size.
 
-## 5. Limitations
+## 5. Final results on the real data
 
-**Current status**
+| | U-Net | FNO |
+|---|---|---|
+| Settings | 4 base channels, 4 levels | 12 x 12 modes, 16 channels, 3 layers |
+| Relative L2 error, 64 x 64 | 0.1489 ± 0.0245 | **0.1289 ± 0.0036** |
+| Relative L2 error, 128 x 128 | 0.5246 ± 0.0058 | **0.1289 ± 0.0036** |
+| Change from 64 to 128 | +0.3757 ± 0.0291 | 0.0000 ± 0.0000 |
+| Parameters | 122,021 | 131,961 |
+| Time per sample, 64 x 64 | 5.3 ms | 3.9 ms |
+| Time per sample, 128 x 128 | 4.6 ms | 3.4 ms |
+| Training time per run | 108.7 ± 5.8 s | 40.6 ± 1.6 s |
+| GPU | NVIDIA GeForce RTX 4060 Laptop GPU | NVIDIA GeForce RTX 4060 Laptop GPU |
 
-- Notebook 04 has only been run on synthetic data. Those results show that the code works. They
-  do not show which model is better, so they must not be reported.
+How to read the table:
+
+- Each value is the mean of three training runs (seeds 42, 43 and 44). The number after ± is the
+  sample standard deviation across the three seeds.
+- The change is the 128 error minus the 64 error. A positive number means the error is larger on
+  the 128 grid. The FNO change is smaller than 0.00001.
+- The times per sample are not stable yet. See section 6 before using them.
+
+Both models used the same data split (split seed 42), 1,000 training samples, 200 validation
+samples, 200 test samples, batch size 4, 20 epochs and a learning rate of 0.001. They were trained
+only on the 64 x 64 grid.
+
+What the results show:
+
+- **On 64 x 64, the FNO has a slightly lower mean error.** It was better for seeds 42 and 43. For
+  seed 44 the two models were almost equal (U-Net 0.1320, FNO 0.1326).
+- **On 128 x 128, the FNO is much better.** Its error stays the same, but the U-Net error rises to
+  about 0.52. A likely reason is that the U-Net filters cover a smaller area of the flow on the finer
+  grid. We did not test this reason.
+- **The U-Net changes more between training runs on 64 x 64.** Its errors were 0.138, 0.177 and 0.132.
+
+## 6. Limitations
+
+**Limits of the final comparison**
+
+- **Tuning was not equal.** We tried 3 FNO settings and kept the one with the lowest validation
+  error. We trained only 1 U-Net setting, chosen because its size is close to the FNO. A tuned U-Net
+  might do better.
+- **We used only 1,000 training samples**, but the training file has 10,000. With more data, the
+  errors and the gap between the models could change.
+- **We trained for only 20 epochs.** Longer training could change the results.
+- **Three seeds are few.** The difference on 64 x 64 is small compared with how much the U-Net
+  changes between seeds, so it is not strong evidence that the FNO is better on that grid.
+- **We tested only 200 of the 2,000 samples** in the test file.
+- **Both models were trained only on 64 x 64.** The U-Net result on 128 x 128 does not show how well
+  it would work if it were trained on 128 x 128.
+- **The times per sample are not stable.** The FNO time on 64 x 64 was 2.4, 2.8 and 3.9 ms in three
+  separate evaluations on the same GPU. In the final one, 64 x 64 even looked slower than 128 x 128.
+  They should be measured again on an idle computer before we say which model is faster.
+- **Training time is also for one laptop GPU.** It includes the validation after each epoch.
+
+**About the code and the synthetic results**
+
+- Notebook 04 also runs on synthetic data. Those results show that the code works. They do not show
+  which model is better, so they must not be reported.
+- The first FNO results on 128 x 128 were wrong because of an inverse FFT problem on the GPU. This is
+  fixed in notebook 03. The GPU and the CPU now give the same errors for both models.
 - Notebook 04 now runs from start to finish with the updated notebook 00. Sections 1 and 2 match
   the error and timing functions in that version.
-- The real-data comparison is not done yet. It must use the data split made with seed 42 for both
-  models.
 - If the official `neuralop` package is missing, the code can use a simple test-only FNO. Its
   results must never be reported.
 
