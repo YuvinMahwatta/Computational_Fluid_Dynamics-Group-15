@@ -82,8 +82,10 @@ The U-Net has only real weights, so this rule does not change its count.
 - [ ] Both models use the same number of training samples, epochs, batch size and seeds.
 - [ ] Settings are chosen with validation data only, never with test data.
 - [ ] All final times are measured on one agreed computer.
-- [ ] The report gives the parameter count of both models. Their sizes are not equal: all the
-      U-Net candidates are larger than the FNO candidates.
+- [ ] The report gives the parameter count of both models. The U-Net candidates use base channels
+      4, 6 and 8 (122,021, 273,919 and 486,409 parameters). The FNO candidates have 64,377,
+      131,961 and 144,565 parameters. The team should pick a final U-Net and a final FNO that
+      are close in size.
 
 ## 5. Limitations
 
