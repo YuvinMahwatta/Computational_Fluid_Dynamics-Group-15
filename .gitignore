@@ -28,3 +28,6 @@ Thumbs.db
 
 # Local team planning document
 TEAM_WORK_PLAN.md
+
+# separate environment for the Poseidon notebook
+.venv-poseidon/
