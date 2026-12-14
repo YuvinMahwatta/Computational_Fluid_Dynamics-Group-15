@@ -97,18 +97,20 @@ The U-Net has only real weights, so this rule does not change its count.
 | Relative L2 error, 128 x 128 | 0.5246 ± 0.0058 | **0.1289 ± 0.0036** |
 | Change from 64 to 128 | +0.3757 ± 0.0291 | 0.0000 ± 0.0000 |
 | Parameters | 122,021 | 131,961 |
-| Time per sample, 64 x 64 | 5.3 ms | 3.9 ms |
-| Time per sample, 128 x 128 | 4.6 ms | 3.4 ms |
+| Time per sample, 64 x 64 | 3.55 ± 0.13 ms | **3.02 ± 0.15 ms** |
+| Time per sample, 128 x 128 | 3.65 ± 0.15 ms | **2.80 ± 0.04 ms** |
 | Training time per run | 108.7 ± 5.8 s | 40.6 ± 1.6 s |
 | GPU | NVIDIA GeForce RTX 4060 Laptop GPU | NVIDIA GeForce RTX 4060 Laptop GPU |
 
 How to read the table:
 
-- Each value is the mean of three training runs (seeds 42, 43 and 44). The number after ± is the
-  sample standard deviation across the three seeds.
+- The errors, the change and the training time are the mean of three training runs (seeds 42, 43
+  and 44). The number after ± is the sample standard deviation across the three seeds.
 - The change is the 128 error minus the 64 error. A positive number means the error is larger on
   the 128 grid. The FNO change is smaller than 0.00001.
-- The times per sample are not stable yet. See section 6 before using them.
+- The times per sample are the average of 3 evaluation runs with batch size 1, all on this one
+  laptop. Each run uses all three seeds. The number after ± is the sample standard deviation across
+  the 3 runs. All the values are in `results/metrics/real_timing_runs.csv`.
 
 Both models used the same data split (split seed 42), 1,000 training samples, 200 validation
 samples, 200 test samples, batch size 4, 20 epochs and a learning rate of 0.001. They were trained
@@ -122,6 +124,8 @@ What the results show:
   about 0.52. A likely reason is that the U-Net filters cover a smaller area of the flow on the finer
   grid. We did not test this reason.
 - **The U-Net changes more between training runs on 64 x 64.** Its errors were 0.138, 0.177 and 0.132.
+- **The FNO was faster on this laptop.** It took about 15% less time per sample on 64 x 64 and 23%
+  less on 128 x 128. It was faster in all 3 runs on both grids.
 
 ## 6. Limitations
 
@@ -138,9 +142,9 @@ What the results show:
 - **We tested only 200 of the 2,000 samples** in the test file.
 - **Both models were trained only on 64 x 64.** The U-Net result on 128 x 128 does not show how well
   it would work if it were trained on 128 x 128.
-- **The times per sample are not stable.** The FNO time on 64 x 64 was 2.4, 2.8 and 3.9 ms in three
-  separate evaluations on the same GPU. In the final one, 64 x 64 even looked slower than 128 x 128.
-  They should be measured again on an idle computer before we say which model is faster.
+- **The times per sample are only for one laptop and batch size 1.** The 3 runs were close to each
+  other, but earlier single runs on the same laptop gave different times (2.4 to 3.9 ms for the FNO
+  on 64 x 64). Another computer or a larger batch size could change which model is faster.
 - **Training time is also for one laptop GPU.** It includes the validation after each epoch.
 
 **About the code and the synthetic results**
