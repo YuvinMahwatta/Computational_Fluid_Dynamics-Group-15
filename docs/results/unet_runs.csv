@@ -1,0 +1,10 @@
+run_name,base_channels,levels,parameters,split_seed,training_seed,train_samples,val_samples,test_samples,epochs,batch_size,learning_rate,best_epoch,best_val_rel_l2,training_seconds,device
+unet_base4_seed42,4,4,122021,42,42,1000,200,200,20,4,0.001,20,0.1405360606312752,232.6472597999964,"CPU (Intel64 Family 6 Model 140 Stepping 1, GenuineIntel)"
+unet_base4_seed43,4,4,122021,42,43,1000,200,200,20,4,0.001,17,0.17775607734918594,231.100706600002,"CPU (Intel64 Family 6 Model 140 Stepping 1, GenuineIntel)"
+unet_base4_seed44,4,4,122021,42,44,1000,200,200,20,4,0.001,19,0.1370309457555413,245.33303749992047,"CPU (Intel64 Family 6 Model 140 Stepping 1, GenuineIntel)"
+unet_seed42,8,4,486409,42,42,1000,200,200,20,4,0.001,20,0.10204365499317646,336.52464800002053,"CPU (Intel64 Family 6 Model 140 Stepping 1, GenuineIntel)"
+unet_seed43,8,4,486409,42,43,1000,200,200,20,4,0.001,18,0.10139851596206427,331.79407359997276,"CPU (Intel64 Family 6 Model 140 Stepping 1, GenuineIntel)"
+unet_seed44,8,4,486409,42,44,1000,200,200,20,4,0.001,19,0.10292091563344002,310.9119621999562,"CPU (Intel64 Family 6 Model 140 Stepping 1, GenuineIntel)"
+unet_tune_base4_seed42,4,4,122021,42,42,1000,200,200,20,4,0.001,20,0.1405360606312752,285.59521140006837,"CPU (Intel64 Family 6 Model 140 Stepping 1, GenuineIntel)"
+unet_tune_base6_seed42,6,4,273919,42,42,1000,200,200,20,4,0.001,20,0.11079952660948038,294.0047992999898,"CPU (Intel64 Family 6 Model 140 Stepping 1, GenuineIntel)"
+unet_tune_base8_seed42,8,4,486409,42,42,1000,200,200,20,4,0.001,20,0.10204365499317646,312.8935219999403,"CPU (Intel64 Family 6 Model 140 Stepping 1, GenuineIntel)"

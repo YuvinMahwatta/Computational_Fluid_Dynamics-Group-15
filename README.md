@@ -72,10 +72,33 @@ be used for reported results.
 2. Run `tests/01_smoke_test_unet.ipynb`.
 3. Run `tests/02_smoke_test_fno.ipynb`.
 4. Run `tests/03_smoke_test_evaluation.ipynb`.
-5. Run `notebooks/05_run_complete_project.ipynb` in its default smoke mode.
-6. Inspect the real dataset keys and update only the configuration passed to
+5. Run `tests/04_smoke_test_unet_experiments.ipynb` (notebook 02 on synthetic data, in a
+   temporary folder).
+6. Run `notebooks/05_run_complete_project.ipynb` in its default smoke mode.
+7. Inspect the real dataset keys and update only the configuration passed to
    `make_pt_loaders`.
-7. Run a 1,000-sample pilot before the full experiment.
+8. Run a 1,000-sample pilot before the full experiment.
+
+## Running the U-Net experiments (notebook 02)
+
+Set `RUN_MODE` in section 1 of `notebooks/02_unet_experiments.ipynb`. Each stage refuses to
+overwrite saved runs.
+
+| `RUN_MODE` | What it does |
+|---|---|
+| `"off"` | Loads the code only (default). |
+| `"check"` | Trains base 4 for 2 epochs on the real data to confirm it runs. Saves nothing. |
+| `"tune"` | Trains base 4, 6 and 8 with training seed 42 and chooses by validation error. |
+| `"repeat"` | Trains the chosen size with training seeds 42, 43 and 44. |
+| `"results"` | Draws the figures from the saved runs. |
+
+The data split uses split seed 42 and stays fixed. Only the training seed changes between
+repeats. To repeat a different size, for example the one closest to the FNO, set
+`REPEAT_CONFIG = "unet_base4"` and `REPEAT_LABEL = "unet_base4"`.
+
+Other files: `notebooks/06_demo.ipynb` is the live demo, `docs/unet_report_section.md` is the
+U-Net report text, `docs/demo_script.md` explains the demo and backup video, and
+`scripts/package_unet_checkpoints.py` zips the trained U-Net files to share them.
 
 ## Fair-comparison rules
 
@@ -90,6 +113,17 @@ be used for reported results.
 
 ## Current test status
 
-The synthetic data pipeline, U-Net shapes, FNO interface, relative-L2 evaluation,
-timing and complete integration flow have CPU smoke tests. Real-data training is
-blocked until the dataset is downloaded and its actual tensor keys are confirmed.
+The four smoke tests in `tests/` and notebook 05 in its default smoke mode pass on
+both GPU and CPU. They use small synthetic data, so they check the code and not the
+accuracy of the models.
+
+The real dataset is in use. Its tensor keys are confirmed: `x` is the forcing (input)
+and `y` is the vorticity (output). The final U-Net and FNO were each trained on the
+real data with three seeds (42, 43 and 44) and tested on the 64x64 and 128x128 grids.
+
+The U-Net experiments in notebook 02 were run on a CPU. Their results, including the base 8
+and base 4 comparison, are in `docs/unet_report_section.md`.
+
+The final results are in section 5 of `report_notes.md`, and their limitations are in
+section 6. Git ignores the dataset, checkpoints and result files. You need a copy of
+them to run the real evaluation in notebooks 04 and 05 or to redraw the figures.
