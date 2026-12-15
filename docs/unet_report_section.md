@@ -1,7 +1,16 @@
 # Report section: U-Net method, configurations and experiments
 
-Written by U-Net member 2. All numbers come from `notebooks/02_unet_experiments.ipynb`
-(real data). The FNO numbers are copied from `report_notes.md` for comparison.
+| | |
+|---|---|
+| **Owner** | Senuli Wickramage (U-Net member 2) |
+| **Files** | `docs/unet_report_section.md`, `notebooks/02_unet_experiments.ipynb` |
+| **Status** | Done - text for the report, based on real results |
+| **Depends on** | The trained U-Net runs from notebook 02 and the FNO numbers in `report_notes.md` |
+| **Used by** | The written report |
+
+All numbers come from `notebooks/02_unet_experiments.ipynb` (real data). The FNO numbers are
+copied from `report_notes.md` for comparison. The module page is
+[`modules/02_unet_experiments.md`](modules/02_unet_experiments.md).
 
 ## 1. The U-Net in simple terms
 
