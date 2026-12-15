@@ -5,7 +5,7 @@
 | **Course** | CM4604 Research Trends, Group 15 |
 | **Task** | Predict the vorticity field of 2D incompressible Navier-Stokes flow (Reynolds number 500, time T = 5) from its forcing field |
 | **Models** | A periodic U-Net (historic) and a Fourier Neural Operator, FNO (recent), plus an extra Poseidon foundation model |
-| **Status** | U-Net and FNO: done. Poseidon: seed 42 fine-tuned and tested; full evaluation (notebook 08) ready to run. Backup demo video: pending |
+| **Status** | U-Net and FNO: done. Poseidon: three seeds, trained on 64 x 64 and on 128 x 128; side-by-side comparison in notebook 08. Backup demo video: pending |
 | **Everything runs from** | Jupyter notebooks in `notebooks/` |
 
 ## What this project does
@@ -23,7 +23,7 @@ Each notebook explains its own steps in markdown cells and short comments above 
 |---|---|---|---|---|
 | Yuvin Mahawatta | FNO member 2: shared data and training | Built the shared pipeline: saved split, 64 x 64 downsampling, normaliser, data loaders, loss, and the trainer with checkpoints and resume | `00` | Done |
 | Onara Gamage | U-Net member 1; extra model | Built the periodic U-Net with its checks and three sizes near the FNO's size. Wrote the Poseidon foundation-model notebook | `01`, `07` | `01` done, `07` seed 42 done |
-| Senuli Wickramage | U-Net member 2; Poseidon evaluation | Ran the U-Net experiments (tuning, three seeds, figures), and built the demo, a test and the checkpoint packaging script. Built the Poseidon evaluation, which reuses notebook 04 | `02`, `06`, `08` | `02` done, video pending; `08` code done, to run on the RTX laptop |
+| Senuli Wickramage | U-Net member 2; Poseidon evaluation | Ran the U-Net experiments (tuning, three seeds, figures), and built the demo, a test and the checkpoint packaging script. Built notebook 08, which compares the U-Net, FNO and Poseidon from the saved results | `02`, `06`, `08` | `02` done, video pending; `08` code done, needs the four result CSVs |
 | Praveen Lakshitha | FNO member 1 | Built the official FNO with a GPU fix, tuned it and trained it with three seeds. Ran the Poseidon seed 42 fine-tuning on the RTX laptop | `03`, `07` | Done |
 | Hashan Kumara | FNO member 3: evaluation and integration | Built the evaluation (error, timing, figures), the integration notebook, the data scripts and the report notes | `04`, `05` | Done |
 
@@ -43,8 +43,9 @@ The full table, how it was measured and all limitations are in [`report_notes.md
 The FNO's error does not change on the finer grid, but the U-Net's rises sharply. A wider U-Net
 (base 8, 486,409 parameters) reaches 0.1006 on 64 x 64 but still 0.5156 on 128 x 128. Those runs
 were trained on a CPU and are described in notebook 02 (`notebooks/02_unet_experiments.ipynb`). Poseidon-T
-(seed 42 only, trained on 128 x 128) reached 0.0581 on the 128 x 128 test, at 35.3 ms per sample
-and 20.7 million parameters (see notebook 07).
+(20.7 million parameters, three seeds) trained on 64 x 64 reached 0.0542 on 64 x 64 but 0.5023 on
+128 x 128, so it does not transfer to the finer grid either. Trained on 128 x 128 it reached 0.0569
+on 128 x 128 (see notebook 07; the side-by-side table is in notebook 08).
 
 ## Quick start
 
