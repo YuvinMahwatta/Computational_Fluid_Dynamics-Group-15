@@ -23,7 +23,7 @@ Each notebook explains its own steps in markdown cells and short comments above 
 |---|---|---|---|---|
 | Yuvin Mahawatta | FNO member 2: shared data and training | Built the shared pipeline: saved split, 64 x 64 downsampling, normaliser, data loaders, loss, and the trainer with checkpoints and resume | `00` | Done |
 | Onara Gamage | U-Net member 1; extra model | Built the periodic U-Net with its checks and three sizes near the FNO's size. Wrote the Poseidon foundation-model notebook | `01`, `07` | `01` done, `07` seed 42 done |
-| Senuli Wickramage | U-Net member 2; Poseidon evaluation | Ran the U-Net experiments (tuning, three seeds, figures), and built the demo, a test and the checkpoint packaging script. Built notebook 08, which compares the U-Net, FNO and Poseidon from the saved results | `02`, `06`, `08` | `02` done, video pending; `08` code done, needs the four result CSVs |
+| Senuli Wickramage | U-Net member 2; Poseidon evaluation | Ran the U-Net experiments (tuning, three seeds, figures), and built a test and the checkpoint packaging script. Built notebook 08, which compares the U-Net, FNO and Poseidon from the saved results | `02`, `08` | `02` done; `08` code done, needs the four result CSVs |
 | Praveen Lakshitha | FNO member 1 | Built the official FNO with a GPU fix, tuned it and trained it with three seeds. Ran the Poseidon seed 42 fine-tuning on the RTX laptop | `03`, `07` | Done |
 | Hashan Kumara | FNO member 3: evaluation and integration | Built the evaluation (error, timing, figures), the integration notebook, the data scripts and the report notes | `04`, `05` | Done |
 
@@ -102,7 +102,6 @@ notebooks/
   03_fno_model_and_training.ipynb
   04_evaluation_and_comparison.ipynb
   05_run_complete_project.ipynb
-  06_demo.ipynb
   07_poseidon_foundation_model.ipynb
   08_poseidon_evaluation.ipynb
 tests/                smoke tests 00 to 05 (synthetic data, they check the code only)
@@ -136,7 +135,7 @@ the vorticity (output). The final U-Net and FNO were each trained on the real da
 seeds (42, 43 and 44) and tested on the 64x64 and 128x128 grids.
 
 Git ignores the dataset, checkpoints and result files. You need a copy of them to run the real
-evaluation in notebooks 04 and 05, to run the demo in notebook 06 or to redraw the figures. The
+evaluation in notebooks 04 and 05 or to redraw the figures. The
 U-Net checkpoints can be packed with `scripts/package_unet_checkpoints.py`.
 
 ## More documentation
