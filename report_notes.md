@@ -188,6 +188,6 @@ What the results show:
 
 ## Related files
 
-- Module page for the evaluation notebook: [`docs/modules/04_evaluation_and_comparison.md`](docs/modules/04_evaluation_and_comparison.md)
-- Results of the other U-Net sizes (base 6 and base 8) and the CPU runs: [`docs/unet_report_section.md`](docs/unet_report_section.md)
+- The evaluation notebook: [`notebooks/04_evaluation_and_comparison.ipynb`](notebooks/04_evaluation_and_comparison.ipynb)
+- Results of the other U-Net sizes (base 6 and base 8) and the CPU runs: [`notebooks/02_unet_experiments.ipynb`](notebooks/02_unet_experiments.ipynb)
 - The dataset: [`data/README.md`](data/README.md)
