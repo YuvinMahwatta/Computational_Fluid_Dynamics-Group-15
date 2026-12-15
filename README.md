@@ -5,7 +5,7 @@
 | **Course** | CM4604 Research Trends, Group 15 |
 | **Task** | Predict the vorticity field of 2D incompressible Navier-Stokes flow (Reynolds number 500, time T = 5) from its forcing field |
 | **Models** | A periodic U-Net (historic) and a Fourier Neural Operator, FNO (recent), plus an extra Poseidon foundation model |
-| **Status** | U-Net and FNO: done. Poseidon: code ready, results pending. Backup demo video: pending |
+| **Status** | U-Net and FNO: done. Poseidon: seed 42 fine-tuned and tested; full evaluation (notebook 08) ready to run. Backup demo video: pending |
 | **Everything runs from** | Jupyter notebooks in `notebooks/` |
 
 ## What this project does
@@ -23,9 +23,9 @@ built, how to run it, results and limitations.
 | Person | Role | What they did | Notebook | Page | Status |
 |---|---|---|---|---|---|
 | Yuvin Mahawatta | FNO member 2: shared data and training | Built the shared pipeline: saved split, 64 x 64 downsampling, normaliser, data loaders, loss, and the trainer with checkpoints and resume | `00` | [00](docs/modules/00_shared_data_and_training.md) | Done |
-| Onara Gamage | U-Net member 1; extra model | Built the periodic U-Net with its checks and three sizes near the FNO's size. Wrote the Poseidon foundation-model notebook | `01`, `07` | [01](docs/modules/01_unet_model.md), [07](docs/modules/07_poseidon_foundation_model.md) | `01` done, `07` results pending |
-| Senuli Wickramage | U-Net member 2 | Ran the U-Net experiments (tuning, three seeds, figures), and built the demo, a test and the checkpoint packaging script | `02`, `06` | [02](docs/modules/02_unet_experiments.md) | Done, video pending |
-| Praveen Lakshitha | FNO member 1 | Built the official FNO with a GPU fix, tuned it and trained it with three seeds | `03` | [03](docs/modules/03_fno_model_and_training.md) | Done |
+| Onara Gamage | U-Net member 1; extra model | Built the periodic U-Net with its checks and three sizes near the FNO's size. Wrote the Poseidon foundation-model notebook | `01`, `07` | [01](docs/modules/01_unet_model.md), [07](docs/modules/07_poseidon_foundation_model.md) | `01` done, `07` seed 42 done |
+| Senuli Wickramage | U-Net member 2; Poseidon evaluation | Ran the U-Net experiments (tuning, three seeds, figures), and built the demo, a test and the checkpoint packaging script. Built the Poseidon evaluation, which reuses notebook 04 | `02`, `06`, `08` | [02](docs/modules/02_unet_experiments.md), [08](docs/modules/08_poseidon_evaluation.md) | `02` done, video pending; `08` code done, to run on the RTX laptop |
+| Praveen Lakshitha | FNO member 1 | Built the official FNO with a GPU fix, tuned it and trained it with three seeds. Ran the Poseidon seed 42 fine-tuning on the RTX laptop | `03`, `07` | [03](docs/modules/03_fno_model_and_training.md) | Done |
 | Hashan Kumara | FNO member 3: evaluation and integration | Built the evaluation (error, timing, figures), the integration notebook, the data scripts and the report notes | `04`, `05` | [04](docs/modules/04_evaluation_and_comparison.md), [05](docs/modules/05_integration_tests_and_scripts.md) | Done |
 
 No member should create a separate model-specific data loader, loss, trainer or evaluator.
@@ -43,8 +43,9 @@ The full table, how it was measured and all limitations are in [`report_notes.md
 
 The FNO's error does not change on the finer grid, but the U-Net's rises sharply. A wider U-Net
 (base 8, 486,409 parameters) reaches 0.1006 on 64 x 64 but still 0.5156 on 128 x 128. Those runs
-were trained on a CPU and are described in [02](docs/modules/02_unet_experiments.md). Poseidon
-has no results yet.
+were trained on a CPU and are described in [02](docs/modules/02_unet_experiments.md). Poseidon-T
+(seed 42 only, trained on 128 x 128) reached 0.0581 on the 128 x 128 test, at 35.3 ms per sample
+and 20.7 million parameters (see [07](docs/modules/07_poseidon_foundation_model.md)).
 
 ## Quick start
 
@@ -80,9 +81,10 @@ Notebook 07 needs its own environment, described in `requirements-poseidon.txt`.
 3. Run `tests/02_smoke_test_fno.ipynb`.
 4. Run `tests/03_smoke_test_evaluation.ipynb`.
 5. Run `tests/04_smoke_test_unet_experiments.ipynb`.
-6. Run `notebooks/05_run_complete_project.ipynb` in its default smoke mode.
-7. Check the real dataset (see [`data/README.md`](data/README.md)).
-8. Run a 1,000-sample pilot before the full experiment.
+6. Run `tests/05_smoke_test_poseidon_evaluation.ipynb`.
+7. Run `notebooks/05_run_complete_project.ipynb` in its default smoke mode.
+8. Check the real dataset (see [`data/README.md`](data/README.md)).
+9. Run a 1,000-sample pilot before the full experiment.
 
 ## Repository layout
 
@@ -96,7 +98,7 @@ data/
 docs/
   README.md           documentation guide and the standard page format
   TEMPLATE.md         blank module page
-  modules/            one page per notebook: 00, 01, 02, 03, 04, 05, 07
+  modules/            one page per notebook: 00, 01, 02, 03, 04, 05, 07, 08
   unet_report_section.md, demo_script.md, results/, figures/
 notebooks/
   00_shared_data_and_training.ipynb
@@ -107,7 +109,8 @@ notebooks/
   05_run_complete_project.ipynb
   06_demo.ipynb
   07_poseidon_foundation_model.ipynb
-tests/                smoke tests 00 to 04 (synthetic data, they check the code only)
+  08_poseidon_evaluation.ipynb
+tests/                smoke tests 00 to 05 (synthetic data, they check the code only)
 scripts/              package_unet_checkpoints.py
 make_synthetic_ns.py  practice data in the real format (not the real data)
 compare_data.py       compares real and synthetic data
@@ -129,8 +132,9 @@ app/, configs/, src/  empty placeholders
 
 ## Current test status
 
-The five smoke tests in `tests/` and notebook 05 in its default smoke mode pass on both GPU and
-CPU. They use small synthetic data, so they check the code and not the accuracy of the models.
+Smoke tests 00 to 04 in `tests/` and notebook 05 in its default smoke mode pass on both GPU and
+CPU. Smoke test 05 (Poseidon evaluation) has been run on CPU only. They use small synthetic data,
+so they check the code and not the accuracy of the models.
 
 The real dataset is in use. Its tensor keys are confirmed: `x` is the forcing (input) and `y` is
 the vorticity (output). The final U-Net and FNO were each trained on the real data with three

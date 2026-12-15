@@ -4,9 +4,9 @@
 |---|---|
 | **Owner** | Onara Gamage |
 | **Files** | `notebooks/07_poseidon_foundation_model.ipynb`, `requirements-poseidon.txt` |
-| **Status** | In progress - code written and a quick test passed; the full runs and results are pending |
+| **Status** | Seed 42 fine-tuned and tested (run by Praveen Lakshitha on the RTX laptop); one seed only, by team decision |
 | **Depends on** | Notebooks 00 and 04, a separate Python environment, and a GPU |
-| **Used by** | The report, as an extra "newest era" model beside the U-Net and FNO |
+| **Used by** | Notebook 08 (Poseidon evaluation), and the report as an extra "newest era" model beside the U-Net and FNO |
 
 ## What this does
 
@@ -54,9 +54,19 @@ trainer and evaluation as the U-Net and FNO.
 
 ## Results
 
-**No results yet.** The results table in the notebook is still empty. The quick test (100
-samples, 1 epoch) passed. The full 20-epoch fine-tuning, the evaluation and the timing have not
-been run and saved.
+Praveen Lakshitha ran the 20-epoch fine-tuning for seed 42 on the RTX 4060 Laptop GPU. From the
+notebook's saved output:
+
+| | Poseidon-T, seed 42 |
+|---|---|
+| Test relative L2, 128 x 128 (SD across the 200 test samples) | 0.05805 +- 0.00731 |
+| Best validation relative L2 | 0.05929 (epoch 20, still falling) |
+| Time per sample, 128 x 128 | 35.32 ms (RTX 4060 Laptop GPU) |
+| Fine-tuning time | 18 min 53 s |
+| Parameters | 20,742,962 |
+
+Only seed 42 was trained, and the from-scratch run was not done. The full evaluation next to the
+U-Net and FNO is in [08](08_poseidon_evaluation.md).
 
 ## Limitations
 
@@ -74,5 +84,6 @@ These are also written in the notebook and must be repeated in the report:
 ## Related files
 
 - Evaluation functions it reuses: [04 Evaluation](04_evaluation_and_comparison.md)
+- Full evaluation of its checkpoints: [08 Poseidon evaluation](08_poseidon_evaluation.md)
 - The other two models: [01 U-Net](01_unet_model.md) and [03 FNO](03_fno_model_and_training.md)
 - Reference: Herde, M. et al. (2024) Poseidon: Efficient Foundation Models for PDEs. NeurIPS 2024.
