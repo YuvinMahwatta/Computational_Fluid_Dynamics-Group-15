@@ -1,5 +1,13 @@
 # U-Net result tables
 
+| | |
+|---|---|
+| **Owner** | Senuli Wickramage (U-Net member 2) |
+| **Files** | `unet_runs.csv`, `unet_test_error_per_seed.csv`, `unet_base4_test_error_per_seed.csv` |
+| **Status** | Done - final real-data runs |
+| **Depends on** | `notebooks/02_unet_experiments.ipynb` |
+| **Used by** | The report text in [`../unet_report_section.md`](../unet_report_section.md) |
+
 Copied from `results/metrics/` (which Git ignores) so the report writers can use them.
 Produced by `notebooks/02_unet_experiments.ipynb` on real data (split seed 42, 1,000 / 200 / 200
 samples, batch 4, 20 epochs, learning rate 0.001), trained on a CPU.
