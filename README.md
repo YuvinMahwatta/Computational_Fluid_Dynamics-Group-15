@@ -17,16 +17,15 @@ finer grid. All models share one data, training and evaluation pipeline, so the 
 
 ## Team and contributions
 
-Each person has one page in [`docs/modules/`](docs/README.md) with the same layout: what they
-built, how to run it, results and limitations.
+Each notebook explains its own steps in markdown cells and short comments above the code.
 
-| Person | Role | What they did | Notebook | Page | Status |
-|---|---|---|---|---|---|
-| Yuvin Mahawatta | FNO member 2: shared data and training | Built the shared pipeline: saved split, 64 x 64 downsampling, normaliser, data loaders, loss, and the trainer with checkpoints and resume | `00` | [00](docs/modules/00_shared_data_and_training.md) | Done |
-| Onara Gamage | U-Net member 1; extra model | Built the periodic U-Net with its checks and three sizes near the FNO's size. Wrote the Poseidon foundation-model notebook | `01`, `07` | [01](docs/modules/01_unet_model.md), [07](docs/modules/07_poseidon_foundation_model.md) | `01` done, `07` seed 42 done |
-| Senuli Wickramage | U-Net member 2; Poseidon evaluation | Ran the U-Net experiments (tuning, three seeds, figures), and built the demo, a test and the checkpoint packaging script. Built the Poseidon evaluation, which reuses notebook 04 | `02`, `06`, `08` | [02](docs/modules/02_unet_experiments.md), [08](docs/modules/08_poseidon_evaluation.md) | `02` done, video pending; `08` code done, to run on the RTX laptop |
-| Praveen Lakshitha | FNO member 1 | Built the official FNO with a GPU fix, tuned it and trained it with three seeds. Ran the Poseidon seed 42 fine-tuning on the RTX laptop | `03`, `07` | [03](docs/modules/03_fno_model_and_training.md) | Done |
-| Hashan Kumara | FNO member 3: evaluation and integration | Built the evaluation (error, timing, figures), the integration notebook, the data scripts and the report notes | `04`, `05` | [04](docs/modules/04_evaluation_and_comparison.md), [05](docs/modules/05_integration_tests_and_scripts.md) | Done |
+| Person | Role | What they did | Notebook | Status |
+|---|---|---|---|---|
+| Yuvin Mahawatta | FNO member 2: shared data and training | Built the shared pipeline: saved split, 64 x 64 downsampling, normaliser, data loaders, loss, and the trainer with checkpoints and resume | `00` | Done |
+| Onara Gamage | U-Net member 1; extra model | Built the periodic U-Net with its checks and three sizes near the FNO's size. Wrote the Poseidon foundation-model notebook | `01`, `07` | `01` done, `07` seed 42 done |
+| Senuli Wickramage | U-Net member 2; Poseidon evaluation | Ran the U-Net experiments (tuning, three seeds, figures), and built the demo, a test and the checkpoint packaging script. Built the Poseidon evaluation, which reuses notebook 04 | `02`, `06`, `08` | `02` done, video pending; `08` code done, to run on the RTX laptop |
+| Praveen Lakshitha | FNO member 1 | Built the official FNO with a GPU fix, tuned it and trained it with three seeds. Ran the Poseidon seed 42 fine-tuning on the RTX laptop | `03`, `07` | Done |
+| Hashan Kumara | FNO member 3: evaluation and integration | Built the evaluation (error, timing, figures), the integration notebook, the data scripts and the report notes | `04`, `05` | Done |
 
 No member should create a separate model-specific data loader, loss, trainer or evaluator.
 
@@ -43,9 +42,9 @@ The full table, how it was measured and all limitations are in [`report_notes.md
 
 The FNO's error does not change on the finer grid, but the U-Net's rises sharply. A wider U-Net
 (base 8, 486,409 parameters) reaches 0.1006 on 64 x 64 but still 0.5156 on 128 x 128. Those runs
-were trained on a CPU and are described in [02](docs/modules/02_unet_experiments.md). Poseidon-T
+were trained on a CPU and are described in notebook 02 (`notebooks/02_unet_experiments.ipynb`). Poseidon-T
 (seed 42 only, trained on 128 x 128) reached 0.0581 on the 128 x 128 test, at 35.3 ms per sample
-and 20.7 million parameters (see [07](docs/modules/07_poseidon_foundation_model.md)).
+and 20.7 million parameters (see notebook 07).
 
 ## Quick start
 
@@ -95,11 +94,6 @@ data/
   README.md           the dataset page
   raw/                downloaded dataset files (ignored by Git)
   processed/          split indices and normaliser state (ignored by Git)
-docs/
-  README.md           documentation guide and the standard page format
-  TEMPLATE.md         blank module page
-  modules/            one page per notebook: 00, 01, 02, 03, 04, 05, 07, 08
-  unet_report_section.md, demo_script.md, results/, figures/
 notebooks/
   00_shared_data_and_training.ipynb
   01_unet_model.ipynb
@@ -146,5 +140,7 @@ U-Net checkpoints can be packed with `scripts/package_unet_checkpoints.py`.
 
 ## More documentation
 
-Start at the [documentation guide](docs/README.md). It lists every page, who owns it and its
-status, and explains the standard format so new pages stay consistent.
+Each notebook explains its own steps in markdown cells and short comments above the code. The
+notebooks that produce results (02, 04, 07) are saved with their outputs, so the figures and
+tables can be read on GitHub without running anything. How the models are compared, and the
+limitations, are in [`report_notes.md`](report_notes.md).
