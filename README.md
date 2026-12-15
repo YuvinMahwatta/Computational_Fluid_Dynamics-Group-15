@@ -5,7 +5,7 @@
 | **Course** | CM4604 Research Trends, Group 15 |
 | **Task** | Predict the vorticity field of 2D incompressible Navier-Stokes flow (Reynolds number 500, time T = 5) from its forcing field |
 | **Models** | A periodic U-Net (historic) and a Fourier Neural Operator, FNO (recent), plus an extra Poseidon foundation model |
-| **Status** | U-Net and FNO: done. Poseidon: seed 42 fine-tuned and tested; full evaluation (notebook 08) ready to run |
+| **Status** | U-Net and FNO: done. Poseidon: seed 42 fine-tuned and tested; full evaluation (notebook 07) ready to run |
 | **Everything runs from** | Jupyter notebooks in `notebooks/` |
 
 ## What this project does
@@ -22,9 +22,9 @@ Each notebook explains its own steps in markdown cells and short comments above 
 | Person | Role | What they did | Notebook | Status |
 |---|---|---|---|---|
 | Yuvin Mahawatta | FNO member 2: shared data and training | Built the shared pipeline: saved split, 64 x 64 downsampling, normaliser, data loaders, loss, and the trainer with checkpoints and resume | `00` | Done |
-| Onara Gamage | U-Net member 1; extra model | Built the periodic U-Net with its checks and three sizes near the FNO's size. Wrote the Poseidon foundation-model notebook | `01`, `07` | `01` done, `07` seed 42 done |
-| Senuli Wickramage | U-Net member 2; Poseidon evaluation | Ran the U-Net experiments (tuning, three seeds, figures), and built a test and the checkpoint packaging script. Built the Poseidon evaluation, which reuses notebook 04 | `02`, `08` | `02` done; `08` code done, to run on the RTX laptop |
-| Praveen Lakshitha | FNO member 1 | Built the official FNO with a GPU fix, tuned it and trained it with three seeds. Ran the Poseidon seed 42 fine-tuning on the RTX laptop | `03`, `07` | Done |
+| Onara Gamage | U-Net member 1; extra model | Built the periodic U-Net with its checks and three sizes near the FNO's size. Wrote the Poseidon foundation-model notebook | `01`, `06` | `01` done, `06` seed 42 done |
+| Senuli Wickramage | U-Net member 2; Poseidon evaluation | Ran the U-Net experiments (tuning, three seeds, figures), and built a test and the checkpoint packaging script. Built the Poseidon evaluation, which reuses notebook 04 | `02`, `07` | `02` done; `07` code done, to run on the RTX laptop |
+| Praveen Lakshitha | FNO member 1 | Built the official FNO with a GPU fix, tuned it and trained it with three seeds. Ran the Poseidon seed 42 fine-tuning on the RTX laptop | `03`, `06` | Done |
 | Hashan Kumara | FNO member 3: evaluation and integration | Built the evaluation (error, timing, figures), the integration notebook, the data scripts and the report notes | `04`, `05` | Done |
 
 No member should create a separate model-specific data loader, loss, trainer or evaluator.
@@ -44,7 +44,7 @@ The FNO's error does not change on the finer grid, but the U-Net's rises sharply
 (base 8, 486,409 parameters) reaches 0.1006 on 64 x 64 but still 0.5156 on 128 x 128. Those runs
 were trained on a CPU and are described in notebook 02 (`notebooks/02_unet_experiments.ipynb`). Poseidon-T
 (seed 42 only, trained on 128 x 128) reached 0.0581 on the 128 x 128 test, at 35.3 ms per sample
-and 20.7 million parameters (see notebook 07).
+and 20.7 million parameters (see notebook 06).
 
 ## Quick start
 
@@ -71,7 +71,7 @@ print(torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU only"
 
 The FNO dependency is installed as `neuraloperator` and imported as `neuralop`. The fallback FNO
 in notebook 03 exists only for interface smoke tests and must not be used for reported results.
-Notebook 07 needs its own environment, described in `requirements-poseidon.txt`.
+Notebook 06 needs its own environment, described in `requirements-poseidon.txt`.
 
 ### Recommended execution order
 
@@ -101,8 +101,8 @@ notebooks/
   03_fno_model_and_training.ipynb
   04_evaluation_and_comparison.ipynb
   05_run_complete_project.ipynb
-  07_poseidon_foundation_model.ipynb
-  08_poseidon_evaluation.ipynb
+  06_poseidon_foundation_model.ipynb
+  07_poseidon_evaluation.ipynb
 tests/                smoke tests 00 to 05 (synthetic data, they check the code only)
 scripts/              package_unet_checkpoints.py
 make_synthetic_ns.py  practice data in the real format (not the real data)
@@ -140,6 +140,6 @@ U-Net checkpoints can be packed with `scripts/package_unet_checkpoints.py`.
 ## More documentation
 
 Each notebook explains its own steps in markdown cells and short comments above the code. The
-notebooks that produce results (02, 04, 07) are saved with their outputs, so the figures and
+notebooks that produce results (02, 04, 06) are saved with their outputs, so the figures and
 tables can be read on GitHub without running anything. How the models are compared, and the
 limitations, are in [`report_notes.md`](report_notes.md).

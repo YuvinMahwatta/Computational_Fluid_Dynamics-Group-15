@@ -1,4 +1,4 @@
-# Separate environment for notebooks/07_poseidon_foundation_model.ipynb only.
+# Separate environment for notebooks/06_poseidon_foundation_model.ipynb only.
 # Do NOT install this into the main .venv: Poseidon's own package pins old versions
 # (torch 2.0.1, transformers 4.29.2) that would break the main environment.
 #
