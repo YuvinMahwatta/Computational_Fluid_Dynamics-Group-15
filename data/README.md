@@ -76,5 +76,4 @@ The `data/processed/` files are made the first time notebook 00 runs. They are n
 ## Related files
 
 - Shared pipeline: [`notebooks/00_shared_data_and_training.ipynb`](../notebooks/00_shared_data_and_training.ipynb)
-- Module page: [`docs/modules/00_shared_data_and_training.md`](../docs/modules/00_shared_data_and_training.md)
 - Real-versus-synthetic comparison: [`compare_data.py`](../compare_data.py)
