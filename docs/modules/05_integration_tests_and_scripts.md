@@ -23,7 +23,7 @@ the accuracy of the models.
 | Praveen Lakshitha | The first version of the notebook pipeline and smoke tests; the FNO smoke test and its loader fix |
 | Onara Gamage | Fixes that let notebooks 02 and 05 and the U-Net smoke test load from VS Code |
 | Yuvin Mahawatta | The shared-pipeline smoke test |
-| Senuli Wickramage | The U-Net experiments smoke test; `scripts/package_unet_checkpoints.py` |
+| Senuli Wickramage | The U-Net experiments and Poseidon evaluation smoke tests; `scripts/package_unet_checkpoints.py` |
 
 ## How to run
 
@@ -34,7 +34,8 @@ Run these in order. Each should finish without an error.
 3. `tests/02_smoke_test_fno.ipynb`
 4. `tests/03_smoke_test_evaluation.ipynb`
 5. `tests/04_smoke_test_unet_experiments.ipynb`
-6. `notebooks/05_run_complete_project.ipynb` with `SMOKE_MODE = True` (the default).
+6. `tests/05_smoke_test_poseidon_evaluation.ipynb`
+7. `notebooks/05_run_complete_project.ipynb` with `SMOKE_MODE = True` (the default).
 
 For real results set `SMOKE_MODE = False` in notebook 05. This runs Step 10 of notebook 04: it
 loads the trained checkpoints and tests them on the real data. It does not train.
@@ -48,6 +49,7 @@ loads the trained checkpoints and tests them on the real data. It does not train
 | `02_smoke_test_fno` | FNO interface and shapes | [03](03_fno_model_and_training.md) |
 | `03_smoke_test_evaluation` | Error, timing and the comparison table | [04](04_evaluation_and_comparison.md) |
 | `04_smoke_test_unet_experiments` | A U-Net run saves its files, reloads, is seeded and is not overwritten | [02](02_unet_experiments.md) |
+| `05_smoke_test_poseidon_evaluation` | Every step of the Poseidon evaluation, with stand-in models: record checks, low-data runs, tables and the five figures | [08](08_poseidon_evaluation.md) |
 
 ### The helper scripts
 

@@ -16,7 +16,8 @@
 | [03 FNO model and training](modules/03_fno_model_and_training.md) | `03_fno_model_and_training.ipynb` | Praveen Lakshitha | Done |
 | [04 Evaluation and comparison](modules/04_evaluation_and_comparison.md) | `04_evaluation_and_comparison.ipynb` | Hashan Kumara | Done |
 | [05 Integration, tests and scripts](modules/05_integration_tests_and_scripts.md) | `05_run_complete_project.ipynb`, `tests/`, helper scripts | Shared | Done |
-| [07 Poseidon foundation model](modules/07_poseidon_foundation_model.md) | `07_poseidon_foundation_model.ipynb` | Onara Gamage | Code ready, results pending |
+| [07 Poseidon foundation model](modules/07_poseidon_foundation_model.md) | `07_poseidon_foundation_model.ipynb` | Onara Gamage | Seed 42 done |
+| [08 Poseidon evaluation](modules/08_poseidon_evaluation.md) | `08_poseidon_evaluation.ipynb` | Senuli Wickramage | Code done, to run on the RTX laptop |
 
 ## Other documents
 
