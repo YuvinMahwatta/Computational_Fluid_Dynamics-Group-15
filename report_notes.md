@@ -1,66 +1,65 @@
-# Report notes: how we compare the U-Net and the FNO
+# Report notes for U-Net, FNO and Poseidon-T
 
 | | |
 |---|---|
 | **Owner** | Hashan Kumara (FNO member 3, evaluation and integration) |
-| **Files** | `report_notes.md`, `notebooks/04_evaluation_and_comparison.ipynb` |
-| **Status** | Done - final real-data results are in section 5 |
-| **Depends on** | The trained U-Net and FNO checkpoints and notebook 04 |
-| **Used by** | The written report |
+| **Results** | [Notebook 08](notebooks/08_poseidon_evaluation.ipynb) contains the final tables and plots. |
+| **Inputs** | Notebook 04 evaluates U-Net and FNO. Notebook 07 evaluates Poseidon-T at both fine-tuning resolutions. |
+| **Used by** | The written report and comparison dashboard |
 
-## What this does
+## Research question
 
-These notes explain our evaluation method in simple English: how we measure error, time and
-model size, why the comparison is fair, the final results and the limitations. The method is in
-`notebooks/04_evaluation_and_comparison.ipynb`. Section 5 holds the final results on the real
-data.
+Given a forcing field, each model predicts the vorticity field at time T = 5 for periodic 2D
+Navier-Stokes flow at Reynolds number 500. We test whether the same weights still predict
+accurately when the input grid changes from 64×64 to 128×128. We also compare two ways to
+produce a 128×128 output from each checkpoint trained or fine-tuned on the coarse grid.
 
-**The task:** both models get a force field and predict the vorticity field (how much the
-fluid spins at each point). Both are trained on a 64 x 64 grid and tested on 64 x 64 and
-128 x 128 grids.
+Section 5 reports direct predictions and computation costs. Section 6 reports the paired
+interpolation experiment. Both use the same 200 held-out cases.
 
 ## 1. How we measure relative L2 error
 
-For each test sample, we compare the prediction with the true answer:
+For each test sample, we compare the predicted vorticity with the solver output in physical units.
 
 $$\text{relative } L_2 = \frac{\lVert \text{prediction} - \text{target} \rVert_2}{\lVert \text{target} \rVert_2}$$
 
-In words: the size of the mistake divided by the size of the true answer.
+This is the size of the prediction error divided by the size of the target field.
 
 - **0** means a perfect prediction.
-- **About 1** means no better than predicting zero everywhere.
+- **1** is the relative error of predicting zero everywhere for a nonzero target.
 - Lower is better.
 
-The steps are:
+### Aggregating the errors
 
 1. Run the model on every test sample.
 2. Change the prediction and the target back to physical units.
 3. Calculate one error for each sample.
-4. Report the mean and the standard deviation of these errors.
+4. Average over 200 cases for each training seed. Report the mean and sample standard deviation (SD) of the three seed means.
 
 As a check, we send a "perfect model" through the same code. Its error must be exactly 0.
 
-We report two different standard deviations, and they must not be mixed up:
+The data files distinguish two sources of variation.
 
 | Name in the code | What it shows |
 |---|---|
 | `rel_l2_std` | How much the error changes between test samples, for one trained model |
-| `rel_l2_std_across_seeds` | How much the mean error changes between training runs |
+| `rel_l2_std_across_seeds` or `std_across_seeds` | How much the mean error changes between training runs |
 
 ## 2. How we measure inference time
 
 Inference time is how long a trained model takes to make one prediction. We report it in
 milliseconds per sample.
 
-1. **One sample at a time.** The batch size is 1 for both models and both grids.
+1. **One sample at a time.** We time the first test case at batch size 1 for each model and grid.
 2. **Warm-up first.** The model runs 5 times before timing, because the first runs are often slower.
 3. **Wait for the GPU.** The GPU works in the background, so we wait for it to finish before
    we start and stop the timer.
 4. **Repeat.** One trial is the average of 20 runs. We do 5 trials and report their mean and
    standard deviation.
 
-We time only the model itself. Loading the data, normalising it and training are not included.
-We also save the name of the device, because times from different computers cannot be compared.
+Notebook 08 reports the mean of the three per-seed inference times on the NVIDIA GeForce
+RTX 4060 Laptop GPU. The timer covers the forward pass, including Poseidon's internal resampling.
+Data loading, normalisation and the separate output interpolation in section 6 fall outside the timer.
 
 ## 3. How we count parameters
 
@@ -70,124 +69,143 @@ This matters because the FNO has complex weights, and each one stores two real n
 part and an imaginary part). Counting it as one would make the FNO look smaller than it is.
 The U-Net has only real weights, so this rule does not change its count.
 
-## 4. Why the comparison is fair
+## 4. Experimental design and model selection
 
-**Both models are measured by the same code:**
+The shared pipeline fixes the split at seed 42 and varies the training seed across 42, 43 and 44.
+Each run uses 1,000 training cases, 200 validation cases and the first 200 cases from the separate
+test file. We keep every second row and column of each original 128×128 field to form the aligned
+64×64 field. The normaliser uses only training data at the training grid.
 
-- They use the same error formula, timer and parameter count.
-- They are tested on the same samples. The code also checks that the 64 and 128 test sets
-  contain the same samples in the same order, and stops if they do not.
-- For each run, we test the weights with the lowest validation error, not the last epoch.
-- The code checks that each checkpoint was trained with the same normalisation as the test data.
-- Several training seeds are combined, so one lucky or unlucky run does not decide the result.
-- The code refuses to combine times from different devices, or synthetic and real results.
+All runs use relative L2 loss, Adam, cosine learning-rate decay, batches of four and 20 epochs.
+We evaluate the checkpoint with the lowest validation error for each run. The three model
+families differ in capacity and training history.
 
-**Both models are designed to be trained in the same way:**
+- **U-Net.** We tried 4, 6 and 8 base channels. Base 8 had the lowest validation error. We used
+  the four-level, base-4 model for the main comparison because its 122,021 parameters are closest
+  to the FNO's 131,961. The separate CPU experiment in notebook 02 reports 0.1006 at 64×64 and
+  0.5156 at 128×128 for base 8 (486,409 parameters). A wider U-Net can therefore change the
+  ranking against FNO at the training grid.
+- **FNO.** We tried three configurations. The validation winner used 12×12 Fourier modes, 16
+  hidden channels and three layers. Both U-Net and FNO started with a learning rate of 0.001.
+- **Poseidon-T.** We fine-tuned pretrained weights at a learning rate of 0.0001. Poseidon-T
+  has about 157 times as many parameters as FNO. For a 64×64 input, it uses Fourier resampling
+  around its internal 128×128 forward pass. The separate 128×128 fine-tuning runs provide a
+  reference for how the training grid affects the results.
 
-- They share the same data loader, normalisation, loss, optimiser and learning-rate schedule.
-- Both final models used the same training settings (see section 5).
-- The tuning was not equal: we tried three FNO settings but only one U-Net setting (see section 6).
+## 5. Direct predictions and computation costs
 
-**The team must still check these points, because the code does not enforce them:**
+### Accuracy
 
-- [ ] Both models use the same training and validation samples. The FNO notebook keeps the data
-      split fixed when the training seed changes. The U-Net runs must use the same fixed split.
-- [ ] Both models use the same number of training samples, epochs, batch size and seeds.
-- [ ] Settings are chosen with validation data only, never with test data.
-- [ ] All final times are measured on one agreed computer.
-- [ ] The report gives the parameter count of both models. The U-Net candidates use base channels
-      4, 6 and 8 (122,021, 273,919 and 486,409 parameters). The FNO candidates have 64,377,
-      131,961 and 144,565 parameters. The team should pick a final U-Net and a final FNO that
-      are close in size.
+The bold values mark the lowest errors among the models trained or fine-tuned on 64×64 data. We use the same weights
+on both test grids. The final row shows Poseidon-T fine-tuned on 128×128 data, where the
+128×128 test measures performance on its fine-tuning grid.
 
-## 5. Final results on the real data
+| Model | Training or fine-tuning grid | Relative L2 at 64×64 | Relative L2 at 128×128 | Change, 128 minus 64 |
+|---|---:|---:|---:|---:|
+| U-Net (base 4) | 64×64 | 0.14738 ± 0.02384 | 0.52250 ± 0.00203 | +0.37512 ± 0.02369 |
+| FNO | 64×64 | 0.12886 ± 0.00363 | **0.12886 ± 0.00363** | −2.24e−06 ± 1.79e−06 |
+| Poseidon-T | 64×64 | **0.05421 ± 0.00141** | 0.50228 ± 0.09763 | +0.44807 ± 0.09678 |
+| Poseidon-T (reference) | 128×128 | 0.05392 ± 0.00184 | 0.05690 ± 0.00226 | +0.00297 ± 0.00186 |
 
-| | U-Net | FNO |
-|---|---|---|
-| Settings | 4 base channels, 4 levels | 12 x 12 modes, 16 channels, 3 layers |
-| Relative L2 error, 64 x 64 | 0.1489 ± 0.0245 | **0.1289 ± 0.0036** |
-| Relative L2 error, 128 x 128 | 0.5246 ± 0.0058 | **0.1289 ± 0.0036** |
-| Change from 64 to 128 | +0.3757 ± 0.0291 | 0.0000 ± 0.0000 |
-| Parameters | 122,021 | 131,961 |
-| Time per sample, 64 x 64 | 3.55 ± 0.13 ms | **3.02 ± 0.15 ms** |
-| Time per sample, 128 x 128 | 3.65 ± 0.15 ms | **2.80 ± 0.04 ms** |
-| Training time per run | 108.7 ± 5.8 s | 40.6 ± 1.6 s |
-| GPU | NVIDIA GeForce RTX 4060 Laptop GPU | NVIDIA GeForce RTX 4060 Laptop GPU |
+For each seed we subtract the 64×64 mean error from the 128×128 mean error. The last column
+reports the mean and sample SD of these paired differences. A positive value means higher error
+on the finer grid.
 
-How to read the table:
+**Poseidon-T had the lowest mean error at 64×64 and FNO had the lowest at 128×128** among
+the three models trained or fine-tuned on the coarse grid. FNO's two means look identical at
+five decimals. The small decrease is visible in the change column. Poseidon-T had the largest
+variation across seeds on the direct 128×128 test after fine-tuning on the coarse grid. Its
+three mean errors were 0.50877, 0.59651 and 0.40157.
 
-- The errors, the change and the training time are the mean of three training runs (seeds 42, 43
-  and 44). The number after ± is the sample standard deviation across the three seeds.
-- The change is the 128 error minus the 64 error. A positive number means the error is larger on
-  the 128 grid. The FNO change is smaller than 0.00001.
-- The times per sample are the average of 3 evaluation runs with batch size 1, all on this one
-  laptop. Each run uses all three seeds. The number after ± is the sample standard deviation across
-  the 3 runs. All the values are in `results/metrics/real_timing_runs.csv`.
+### Cost on the RTX 4060 Laptop GPU
 
-Both models used the same data split (split seed 42), 1,000 training samples, 200 validation
-samples, 200 test samples, batch size 4, 20 epochs and a learning rate of 0.001. They were trained
-only on the 64 x 64 grid.
+| Model | Training or fine-tuning grid | Parameters | 64×64 ms/sample | 128×128 ms/sample | Training or fine-tuning seconds/run |
+|---|---:|---:|---:|---:|---:|
+| U-Net (base 4) | 64×64 | 122,021 | 3.879 | 3.502 | 85.9 ± 2.9 |
+| FNO | 64×64 | 131,961 | 2.798 | 2.926 | 41.0 ± 0.9 |
+| Poseidon-T | 64×64 | 20,742,962 | 37.873 | 36.206 | 693.4 ± 8.2 |
+| Poseidon-T (reference) | 128×128 | 20,742,962 | 36.665 | 35.896 | 1,158.7 ± 10.9 |
 
-What the results show:
+The inference columns come from notebook 08. FNO had the lowest mean latency on both grids.
+The final column uses `training_seconds` from the matching run histories and reports the mean
+± sample SD across seeds, including validation after each epoch. Poseidon-T's cost covers
+fine-tuning only. The original pretraining cost is outside this experiment.
 
-- **On 64 x 64, the FNO has a slightly lower mean error.** It was better for seeds 42 and 43. For
-  seed 44 the two models were almost equal (U-Net 0.1320, FNO 0.1326).
-- **On 128 x 128, the FNO is much better.** Its error stays the same, but the U-Net error rises to
-  about 0.52. A likely reason is that the U-Net filters cover a smaller area of the flow on the finer
-  grid. We did not test this reason.
-- **The U-Net changes more between training runs on 64 x 64.** Its errors were 0.138, 0.177 and 0.132.
-- **The FNO was faster on this laptop.** It took about 15% less time per sample on 64 x 64 and 23%
-  less on 128 x 128. It was faster in all 3 runs on both grids.
+## 6. Interpolation experiment
 
-## 6. Limitations
+Can we obtain a more accurate fine field by predicting at the training resolution first?
+Notebook 08, steps 7–9, evaluates all nine checkpoints trained or fine-tuned at 64×64.
+For every seed and case we compare both predictions with the same original 128×128 solver field.
 
-**Limits of the final comparison**
+1. **Direct 128×128.** Feed the original forcing field to the checkpoint.
+2. **Resize 64 → 128.** Feed the downsampled forcing field to the same checkpoint. Decode
+   the 64×64 prediction to physical units, then use periodic bilinear interpolation to fill
+   the missing points. The edges wrap around and the original coarse values stay at even indices.
 
-- **Tuning was not equal.** We tried 3 FNO settings and kept the one with the lowest validation
-  error. We trained only 1 U-Net setting, chosen because its size is close to the FNO. A tuned U-Net
-  might do better.
-- **We used only 1,000 training samples**, but the training file has 10,000. With more data, the
-  errors and the gap between the models could change.
-- **We trained for only 20 epochs.** Longer training could change the results.
-- **Three seeds are few.** The difference on 64 x 64 is small compared with how much the U-Net
-  changes between seeds, so it is not strong evidence that the FNO is better on that grid.
-- **We tested only 200 of the 2,000 samples** in the test file.
-- **Both models were trained only on 64 x 64.** The U-Net result on 128 x 128 does not show how well
-  it would work if it were trained on 128 x 128.
-- **The times per sample are only for one laptop and batch size 1.** The 3 runs were close to each
-  other, but earlier single runs on the same laptop gave different times (2.4 to 3.9 ms for the FNO
-  on 64 x 64). Another computer or a larger batch size could change which model is faster.
-- **Training time is also for one laptop GPU.** It includes the validation after each epoch.
+The change below is **resized error minus direct 128×128 error**. Negative values favour
+resizing. We show six decimals to make the small difference for FNO visible.
 
-**About the code and the synthetic results**
+| Model | Direct 128×128 | Resize 64 → 128 | Paired change ± SD | Cases improved by resizing |
+|---|---:|---:|---:|---:|
+| U-Net | 0.522499 ± 0.002027 | 0.147015 ± 0.023745 | −0.375484 ± 0.023599 | 200 / 200 |
+| FNO | **0.128856 ± 0.003634** | 0.128849 ± 0.003638 | −0.000007 ± 0.000006 | 90 / 200 |
+| Poseidon-T | 0.502281 ± 0.097631 | **0.053477 ± 0.001193** | −0.448804 ± 0.096819 | 200 / 200 |
 
-- Notebook 04 also runs on synthetic data. Those results show that the code works. They do not show
-  which model is better, so they must not be reported.
-- The first FNO results on 128 x 128 were wrong because of an inverse FFT problem on the GPU. This is
-  fixed in notebook 03. The GPU and the CPU now give the same errors for both models.
-- Notebook 04 now runs from start to finish with the updated notebook 00. Sections 1 and 2 match
-  the error and timing functions in that version.
-- If the official `neuralop` package is missing, the code can use a simple test-only FNO. Its
-  results must never be reported.
+For the last column we first average each case's paired differences over seeds, then count
+the cases with a negative mean. Resizing helped every case for U-Net and Poseidon-T. FNO's
+two methods were nearly tied. Its slight mean improvement over all cases reflects the sizes
+of the differences as well as how often resizing helped.
 
-**Limits of the synthetic data in notebook 04**
+**How much detail does resizing lose?** We also downsampled the true vorticity and interpolated
+it back to 128×128. Its mean relative L2 against the original field was **0.007990**. This check
+uses the known answer and measures the error introduced by resampling alone. Much of the field
+structure survives on the coarse grid for these cases. A low resized error provides limited
+evidence about recovering fine details in more complex flows.
 
-- It is made from simple waves, not from a fluid simulation.
-- Its 64 grid is every second point of its 128 grid, so the two line up. But the waves are too
-  simple to show how well a model works at a new resolution of real flow.
+The direct test measures how well a checkpoint handles finer inputs. The resize experiment
+measures how accurately the model and interpolator together produce a fine output from a coarse
+input. Both the input and output processing change, so the comparison cannot isolate the cause
+of the direct-transfer errors.
 
-**Limits of the method**
+### Result files
 
-- Relative L2 gives one number for the whole field. It can hide large mistakes in small areas.
-- We test only two grid sizes, so we cannot make claims about other resolutions.
-- The dataset covers one type of problem: 2D flow with repeating edges, one Reynolds number and
-  one final time. The results may not apply to other flows.
-- A few seeds give only a rough idea of how much training runs differ.
-- Times depend on the computer and the batch size. Larger batches could change which model is faster.
-- We do not time a traditional solver, so we cannot say how much faster the models are than one.
+Notebook 08 writes the direct results to `results/metrics/three_model_comparison.csv` and
+`results/metrics/three_model_resolution_change.csv`. Its `results/metrics/interpolation/` folder
+holds the following outputs.
+
+| File | Contents |
+|---|---|
+| `summary.csv` | Three model summaries with across-seed SDs and case counts |
+| `per_seed.csv` | Nine rows, one per model and training seed |
+| `per_sample.csv` | 1,800 paired rows covering three models, three seeds and 200 cases |
+| `{model}_seed{seed}.npz` | Nine archives with all case errors and matched fields for IDs 0–3 |
+
+## 7. Limitations
+
+- **Scope.** The experiment covers two resolutions, a single periodic 2D flow benchmark, one
+  Reynolds number and one final time. A field-wide relative L2 can hide local errors. The
+  example maps in notebook 08 show where those errors occur.
+- **Sample and training budgets.** We used 1,000 of 10,000 training-file cases for fitting and
+  200 of 2,000 test cases for evaluation. More data or longer training could change the rankings.
+  Three seeds give a limited estimate of run-to-run variation.
+- **Model selection.** The U-Net comparison prioritises a similar parameter count to FNO.
+  Poseidon-T has substantially more capacity and external pretraining. These results describe
+  the chosen configurations and cannot establish which architecture is universally best.
+- **Timing.** Latency depends on the hardware and batch size. The experiment covers one laptop
+  GPU at batch size one. A speed-up over a numerical solver would require a matched solver timing.
+
+### Implementation checks
+
+Notebook 03 corrects an inverse FFT issue that affected early GPU results at 128×128. The
+benchmark uses the official `neuralop` FNO. The fallback model and synthetic wave tests
+serve only to check the pipeline. Notebook 08 checks the original direct scores against
+the benchmark before reporting the interpolation results.
 
 ## Related files
 
-- The evaluation notebook: [`notebooks/04_evaluation_and_comparison.ipynb`](notebooks/04_evaluation_and_comparison.ipynb)
-- Results of the other U-Net sizes (base 6 and base 8) and the CPU runs: [`notebooks/02_unet_experiments.ipynb`](notebooks/02_unet_experiments.ipynb)
-- The dataset: [`data/README.md`](data/README.md)
+- [Dataset and split](data/README.md)
+- [U-Net tuning and separate CPU experiments](notebooks/02_unet_experiments.ipynb)
+- [FNO and periodic interpolation](notebooks/03_fno_model_and_training.ipynb)
+- [Baseline evaluation and timing](notebooks/04_evaluation_and_comparison.ipynb)
+- [Poseidon-T fine-tuning and evaluation](notebooks/07_poseidon_foundation_model.ipynb)
+- [Three-model comparison and interpolation plots](notebooks/08_poseidon_evaluation.ipynb)
