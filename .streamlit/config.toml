@@ -1,0 +1,8 @@
+# Theme for the dashboard in app/app.py (dark, to match its cards and charts).
+[theme]
+base = "dark"
+primaryColor = "#4c7dff"
+backgroundColor = "#0d1117"
+secondaryBackgroundColor = "#161b26"
+textColor = "#e8ecf3"
+font = "sans serif"
