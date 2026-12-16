@@ -1,19 +1,22 @@
-# U-Net vs Fourier Neural Operator for 2D Navier-Stokes
+# U-Net, Fourier Neural Operator and Poseidon-T for 2D Navier-Stokes
 
 | | |
 |---|---|
 | **Course** | CM4604 Research Trends, Group 15 |
 | **Task** | Predict the vorticity field of 2D incompressible Navier-Stokes flow (Reynolds number 500, time T = 5) from its forcing field |
-| **Models** | A periodic U-Net (historic) and a Fourier Neural Operator, FNO (recent), plus an extra Poseidon foundation model |
-| **Status** | U-Net and FNO: done. Poseidon: three seeds, trained on 64 x 64 and on 128 x 128; side-by-side comparison in notebook 08. Backup demo video: pending |
-| **Everything runs from** | Jupyter notebooks in `notebooks/` |
+| **Models** | Periodic U-Net, Fourier Neural Operator (FNO) and the pretrained Poseidon-T foundation model |
+| **Status** | Three-seed benchmark and interpolation experiment complete. Backup demo video pending. |
+| **Results** | [Notebook 08](notebooks/08_poseidon_evaluation.ipynb) contains the tables and seven plots. |
 
 ## What this project does
 
-Both models get a forcing field and predict the vorticity field, which shows how much the fluid
-spins at each point. Both are trained on a 64 x 64 grid and then tested on 64 x 64 and on a
-finer 128 x 128 grid **without retraining**. The main question is which model still works on the
-finer grid. All models share one data, training and evaluation pipeline, so the comparison is fair.
+We predict how much the fluid spins at each point from the force applied to the fluid.
+We train U-Net and FNO and fine-tune Poseidon-T on 64×64 fields. We then ask two questions.
+
+1. How well does each checkpoint handle a finer 128×128 input without retraining?
+2. Can we get a more accurate 128×128 field by predicting at 64×64 and resizing the output?
+
+We also fine-tune Poseidon-T at 128×128 to measure how the choice of training grid affects its results.
 
 ## Team and contributions
 
@@ -22,30 +25,50 @@ Each notebook explains its own steps in markdown cells and short comments above 
 | Person | Role | What they did | Notebook | Status |
 |---|---|---|---|---|
 | Yuvin Mahawatta | FNO member 2: shared data and training | Built the shared pipeline: saved split, 64 x 64 downsampling, normaliser, data loaders, loss, and the trainer with checkpoints and resume | `00` | Done |
-| Onara Gamage | U-Net member 1; extra model | Built the periodic U-Net with its checks and three sizes near the FNO's size. Wrote the Poseidon foundation-model notebook | `01`, `07` | `01` done, `07` seed 42 done |
-| Senuli Wickramage | U-Net member 2; Poseidon evaluation | Ran the U-Net experiments (tuning, three seeds, figures), and built a test and the checkpoint packaging script. Built notebook 08, which compares the U-Net, FNO and Poseidon from the saved results | `02`, `08` | `02` done; `08` code done, needs the four result CSVs |
-| Praveen Lakshitha | FNO member 1 | Built the official FNO with a GPU fix, tuned it and trained it with three seeds. Ran the Poseidon seed 42 fine-tuning on the RTX laptop | `03`, `07` | Done |
+| Onara Gamage | U-Net member 1 and Poseidon-T implementation | Built and checked three U-Net sizes. Wrote the Poseidon foundation-model notebook | `01`, `07` | Done |
+| Senuli Wickramage | U-Net member 2 and Poseidon-T evaluation | Ran the U-Net experiments (tuning, three seeds, figures), and built a test and the checkpoint packaging script. Built notebook 08, which compares the U-Net, FNO and Poseidon from the saved results | `02`, `08` | Done |
+| Praveen Lakshitha | FNO member 1 | Integrated the official FNO, fixed the GPU FFT issue, tuned and trained it. Fine-tuned Poseidon-T on both grids with three seeds and added the interpolation experiment | `03`, `07`, `08` | Done |
 | Hashan Kumara | FNO member 3: evaluation and integration | Built the evaluation (error, timing, figures), the integration notebook, the data scripts and the report notes | `04`, `05` | Done |
 
-No member should create a separate model-specific data loader, loss, trainer or evaluator.
+All three models use the shared data and training code in notebook 00 and evaluation helpers in notebook 04.
 
 ## Results at a glance
 
-Real data, mean of three seeds, 1,000 / 200 / 200 samples, 20 epochs. Lower error is better.
-The full table, how it was measured and all limitations are in [`report_notes.md`](report_notes.md).
+**FNO had the lowest error on direct 128×128 inputs. Poseidon-T had the lowest error when
+we resized the 64×64 predictions.** Both findings refer to models trained or fine-tuned on 64×64 data.
 
-| | U-Net (base 4) | FNO |
-|---|---|---|
-| Relative L2 error, 64 x 64 | 0.1489 | **0.1289** |
-| Relative L2 error, 128 x 128 | 0.5246 | **0.1289** |
-| Parameters | 122,021 | 131,961 |
+We used 1,000 training, 200 validation and 200 held-out test cases, with 20 epochs per run.
+The tables report mean relative L2 error ± sample standard deviation across training seeds
+42, 43 and 44. Lower is better.
 
-The FNO's error does not change on the finer grid, but the U-Net's rises sharply. A wider U-Net
-(base 8, 486,409 parameters) reaches 0.1006 on 64 x 64 but still 0.5156 on 128 x 128. Those runs
-were trained on a CPU and are described in notebook 02 (`notebooks/02_unet_experiments.ipynb`). Poseidon-T
-(20.7 million parameters, three seeds) trained on 64 x 64 reached 0.0542 on 64 x 64 but 0.5023 on
-128 x 128, so it does not transfer to the finer grid either. Trained on 128 x 128 it reached 0.0569
-on 128 x 128 (see notebook 07; the side-by-side table is in notebook 08).
+### Direct predictions
+
+| Model | Training or fine-tuning grid | Test at 64×64 | Test at 128×128 | Parameters |
+|---|---:|---:|---:|---:|
+| U-Net (base 4) | 64×64 | 0.14738 ± 0.02384 | 0.52250 ± 0.00203 | 122,021 |
+| FNO | 64×64 | 0.12886 ± 0.00363 | **0.12886 ± 0.00363** | 131,961 |
+| Poseidon-T | 64×64 | **0.05421 ± 0.00141** | 0.50228 ± 0.09763 | 20,742,962 |
+| Poseidon-T (reference) | 128×128 | 0.05392 ± 0.00184 | 0.05690 ± 0.00226 | 20,742,962 |
+
+The bold values compare the first three rows. We used base 4 because it is closest to FNO in
+size. Base 8 won U-Net validation. The reference run tests Poseidon-T on its fine-tuning grid
+at 128×128. FNO's mean error fell by about 0.00000224, so both scores round to 0.12886.
+
+### Interpolation experiment
+
+For the same nine 64×64 checkpoints, we compared direct fine-grid inference with predicting on
+the coarse grid and resizing the output by periodic bilinear interpolation. Both paths use the
+original 128×128 target. Six decimals show the small FNO difference.
+
+| Model | Direct 128×128 | Resize 64 → 128 | Resized − direct | Cases improved by resizing |
+|---|---:|---:|---:|---:|
+| U-Net | 0.522499 ± 0.002027 | 0.147015 ± 0.023745 | −0.375484 | 200 / 200 |
+| FNO | **0.128856 ± 0.003634** | 0.128849 ± 0.003638 | −0.000007 | 90 / 200 |
+| Poseidon-T | 0.502281 ± 0.097631 | **0.053477 ± 0.001193** | −0.448804 | 200 / 200 |
+
+We counted a case as improved when resizing lowered its error averaged across the three seeds.
+See [notebook 08, steps 7–9](notebooks/08_poseidon_evaluation.ipynb) for the paired errors and field
+maps, and [the report notes](report_notes.md) for timings, model selection and limitations.
 
 ## Quick start
 
@@ -72,7 +95,8 @@ print(torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU only"
 
 The FNO dependency is installed as `neuraloperator` and imported as `neuralop`. The fallback FNO
 in notebook 03 exists only for interface smoke tests and must not be used for reported results.
-Notebook 07 needs its own environment, described in `requirements-poseidon.txt`.
+Notebook 07 and the Poseidon checkpoint evaluation in notebook 08 use the separate environment
+described in `requirements-poseidon.txt`.
 
 ### Recommended execution order
 
@@ -113,34 +137,38 @@ results/              checkpoints, histories, metrics, figures (all ignored by G
 app/, configs/, src/  empty placeholders
 ```
 
-## Fair-comparison rules
+## Comparison protocol
 
-- Use exactly the same split indices for U-Net and FNO.
-- Fit global input/output normalisation on training samples only.
-- Downsample 128x128 to 64x64 using `[::2, ::2]`.
-- Use the same relative-L2 loss, optimiser, schedule, epochs and batch size.
-- Give each model the same tuning budget.
-- Evaluate both checkpoints through notebook 04.
-- Time both models on the same device with GPU synchronisation.
-- Report parameter counts and all compute limitations.
+- Fix the data split at seed 42. Fit input and output normalisation on training samples only.
+- Keep every second row and column (`[::2, ::2]`) for the coarse grid. Score both grids on the same cases.
+- Use relative L2 loss, Adam, cosine learning-rate decay, 20 epochs and batches of four.
+- Compare the base-4 U-Net and FNO at similar parameter counts. Poseidon-T uses external pretraining, a larger model and a smaller fine-tuning learning rate.
+- Measure inference with batch size one and GPU synchronisation on the same RTX 4060 Laptop GPU.
+
+### Reproduce notebook 08
+
+Open [notebook 08](notebooks/08_poseidon_evaluation.ipynb) to view the saved outputs. To redraw
+all seven figures from the dashboard handoff, extract the ZIP locally, set `METRICS_DIR` in
+step 2 to the extracted `results/metrics` folder and run all cells with `INTERPOLATION_RUN = "saved"`.
+The four benchmark CSVs and nine interpolation NPZs supply the data for this mode.
+
+To recompute the experiment from the original test file and saved checkpoints, follow step 7.
+Set `INTERPOLATION_RUN` to `"baselines"` in `.venv` and then `"poseidon"` in `.venv-poseidon`.
+Run through step 7 in each kernel. Switch back to `"saved"` and run all cells.
+The experiment writes `summary.csv`, `per_seed.csv` and `per_sample.csv` under `results/metrics/interpolation/`.
 
 ## Current test status
 
 Smoke tests 00 to 04 in `tests/` and notebook 05 in its default smoke mode pass on both GPU and
-CPU. Smoke test 05 (Poseidon evaluation) has been run on CPU only. They use small synthetic data,
-so they check the code and not the accuracy of the models.
+CPU. Smoke test 05 checks notebook 08 using synthetic results. In a separate check, notebook 08
+reproduced all seven figures and the comparison tables from the extracted dashboard bundle.
 
-The real dataset is in use. Its tensor keys are confirmed: `x` is the forcing (input) and `y` is
-the vorticity (output). The final U-Net and FNO were each trained on the real data with three
-seeds (42, 43 and 44) and tested on the 64x64 and 128x128 grids.
-
-Git ignores the dataset, checkpoints and result files. You need a copy of them to run the real
-evaluation in notebooks 04 and 05 or to redraw the figures. The
-U-Net checkpoints can be packed with `scripts/package_unet_checkpoints.py`.
+The benchmark uses `x` for forcing and `y` for vorticity. Git ignores the dataset, checkpoints
+and generated results. Evaluating the trained models in notebooks 04 and 05 requires the real
+data and the matching checkpoints. The U-Net checkpoints can be packaged with
+`scripts/package_unet_checkpoints.py`.
 
 ## More documentation
 
-Each notebook explains its own steps in markdown cells and short comments above the code. The
-notebooks that produce results (02, 04, 07) are saved with their outputs, so the figures and
-tables can be read on GitHub without running anything. How the models are compared, and the
-limitations, are in [`report_notes.md`](report_notes.md).
+The [dataset guide](data/README.md) describes the raw files and split.
+The [report notes](report_notes.md) explain the evaluation and its limitations.
