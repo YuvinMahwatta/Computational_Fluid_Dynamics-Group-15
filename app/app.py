@@ -154,6 +154,29 @@ def load_prediction(path):
     return {key: data[key] for key in data.files}
 
 
+# Interpolation experiment from notebook 08: one file per model and seed.
+INTERPOLATION_COLUMNS = ["direct_64", "direct_128", "resized_128", "truth_resized_128"]
+
+
+@st.cache_data
+def load_interpolation(folder):
+    """Errors per case and the saved example fields. Returns None if any of the 9 files is missing."""
+    folder = Path(folder)
+    paths = {(model, seed): folder / f"{model}_seed{seed}.npz" for model in MODELS for seed in SEEDS}
+    if not all(path.is_file() for path in paths.values()):
+        return None
+    rows, examples = [], {}
+    for (model, seed), path in paths.items():
+        with np.load(path, allow_pickle=False) as data:
+            part = pd.DataFrame({key: data[key].astype(np.float64) for key in INTERPOLATION_COLUMNS})
+            part["sample_id"] = data["sample_id"].astype(int)
+            part["model"], part["seed"] = model, seed
+            rows.append(part)
+            examples[model, seed] = {key: data[key] for key in
+                                     ("example_id", "target", "prediction_direct", "prediction_resized")}
+    return pd.concat(rows, ignore_index=True), examples
+
+
 # ---------------------------------------------------------------------------
 # 3. Look and feel
 # ---------------------------------------------------------------------------
@@ -398,7 +421,7 @@ findings = [
     ("Most accurate on its own grid", f"{at64['FNO'] / at64['Poseidon-T']:.1f}× lower error",
      f"Poseidon-T reaches {at64['Poseidon-T']:.3f} on 64 × 64, against {at64['FNO']:.3f} for the FNO "
      f"and {at64['U-Net']:.3f} for the U-Net.", COLORS["Poseidon-T"]),
-    ("Only one runs directly on 128", "FNO: no change",
+    ("Only FNO keeps its accuracy on 128", "FNO: nearly unchanged",
      f"Run directly on the finer grid, the U-Net error rises by {change_main['U-Net']:+.3f} and "
      f"Poseidon-T's by {change_main['Poseidon-T']:+.3f}. The FNO stays at {at128['FNO']:.3f} "
      f"(change {change_main['FNO']:.1e}).",
@@ -447,7 +470,7 @@ html(f'<table class="score"><tr>{header}</tr>{rows_html}</table>')
 # --- Detailed tabs ----------------------------------------------------------
 section("Explore the results", "Every chart follows the test-grid switch at the top. Hover for exact values.")
 tabs = st.tabs(["📊 Accuracy", "🔍 64 → 128 transfer", "🎯 Every test case", "📈 Training",
-                "⚡ Cost", "🌀 Predictions", "🧪 Poseidon grids", "ℹ️ Data"])
+                "⚡ Cost", "🌀 Predictions", "🧪 Poseidon grids", "↔️ Resize vs direct", "ℹ️ Data"])
 
 # Accuracy ---------------------------------------------------------------
 with tabs[0]:
@@ -497,7 +520,10 @@ with tabs[1]:
         x=alt.X("grid:N", sort=order), y="rel_l2_mean:Q", text="text:N")
     show(lines + names + start_labels, 420)
     st.caption("Each model is trained on 64 × 64 and run directly on 128 × 128 without retraining. "
-               "A flat line means the error did not change. We tested only these two grid sizes.")
+               "All three run on the finer grid, but only the FNO keeps its accuracy (flat line). "
+               "We tested only these two grid sizes.")
+    st.caption("Poseidon-T was pretrained on 128 × 128 data and always works at 128 × 128 inside: "
+               "a 64 × 64 input is first Fourier-resampled up to 128 × 128 (notebook 07).")
 
 # Every test case ------------------------------------------------------------
 with tabs[2]:
@@ -680,8 +706,144 @@ with tabs[6]:
                    "finds 98.5% of that squared error lies in frequencies the 64 grid cannot show; "
                    "filtering them out brings the error from 0.509 down to 0.058.")
 
-# Data -----------------------------------------------------------------------
+# Resize vs direct (interpolation experiment, notebook 08) --------------------
 with tabs[7]:
+    interpolation = load_interpolation(str(METRICS / "interpolation"))
+    if interpolation is None:
+        st.info("The interpolation results are missing. Copy the `interpolation` folder from the latest "
+                f"dashboard ZIP into `{METRICS}`. It needs 9 files: "
+                + ", ".join(f"`{m}_seed{s}.npz`" for m in MODELS for s in SEEDS) + ".")
+    else:
+        cases, examples = interpolation
+        cases["change"] = cases["resized_128"] - cases["direct_128"]
+        st.markdown("Each model was trained on **64 × 64**. There are two ways to get a **128 × 128** answer: "
+                    "**direct** = give the model the 128 × 128 input, or **resize** = predict on 64 × 64 and "
+                    "enlarge the answer to 128 × 128 (periodic bilinear interpolation). "
+                    "Both are scored against the same true 128 × 128 vorticity.")
+
+        # Mean and SD over the three seed means, like notebook 08.
+        seed_means = cases.groupby(["model", "seed"], as_index=False)[INTERPOLATION_COLUMNS + ["change"]].mean()
+        stats = seed_means.groupby("model")[INTERPOLATION_COLUMNS + ["change"]].agg(["mean", "std"]).loc[MODELS]
+        # A case counts as "resize wins" when resizing lowers its error averaged over the three seeds.
+        wins = (cases.groupby(["model", "sample_id"])["change"].mean() < 0).groupby("model").sum()
+        case_count = cases["sample_id"].nunique()
+        truth_floor = cases["truth_resized_128"].mean()
+
+        # Bar chart: two paths for each model.
+        paths = {"direct_128": "Direct 128 × 128", "resized_128": "Resize 64 → 128"}
+        path_order = list(paths.values())
+        bars_data = pd.DataFrame([{"model": m, "path": paths[k], "mean": stats.loc[m, (k, "mean")],
+                                   "sd": stats.loc[m, (k, "std")]} for m in MODELS for k in paths])
+        bars_data["low"] = bars_data["mean"] - bars_data["sd"]
+        bars_data["high"] = bars_data["mean"] + bars_data["sd"]
+        # minExtent leaves room on the left so "Poseidon-T" is not cut off.
+        y = alt.Y("model:N", sort=MODELS, title=None,
+                  axis=alt.Axis(labelFontSize=13, labelColor=TEXT, ticks=False, minExtent=95, labelPadding=8))
+        y_offset = alt.YOffset("path:N", sort=path_order)
+        bars = alt.Chart(bars_data).mark_bar(height=22, cornerRadiusTopRight=5, cornerRadiusBottomRight=5).encode(
+            y=y, yOffset=y_offset,
+            x=alt.X("mean:Q", title="Relative L2 error on 128 × 128 (lower is better)"),
+            color=alt.Color("path:N", sort=path_order, scale=alt.Scale(range=["#7d8799", "#9887ef"]),
+                            legend=alt.Legend(title=None)),
+            tooltip=[alt.Tooltip("model:N", title="Model"), alt.Tooltip("path:N", title="Path"),
+                     alt.Tooltip("mean:Q", title="Mean error", format=".6f"),
+                     alt.Tooltip("sd:Q", title="SD across seeds", format=".6f")])
+        whiskers = alt.Chart(bars_data).mark_rule(strokeWidth=1.5, color=TEXT).encode(
+            y=y, yOffset=y_offset, x="low:Q", x2="high:Q")
+        numbers = alt.Chart(bars_data).mark_text(align="left", dx=8, fontSize=12, fontWeight=600, color=TEXT).encode(
+            y=y, yOffset=y_offset, x="high:Q", text=alt.Text("mean:Q", format=".4f"))
+        floor = alt.Chart(pd.DataFrame({"x": [truth_floor]})).mark_rule(strokeDash=[5, 4], color=MUTED).encode(
+            x="x:Q", tooltip=[alt.Tooltip("x:Q", title="Resizing the true 64 × 64 field", format=".4f")])
+        show(bars + whiskers + numbers + floor, 340)
+        st.caption(f"Bars = mean of three training runs · line = ± one SD across runs · dashed line = "
+                   f"error from resizing the true 64 × 64 vorticity ({truth_floor:.4f}), the best any "
+                   "resize can do. This tab does not follow the test-grid switch.")
+
+        # Table with the exact numbers.
+        rows_html = ""
+        for model in MODELS:
+            direct, resized = stats.loc[model, ("direct_128", "mean")], stats.loc[model, ("resized_128", "mean")]
+            best = "direct" if direct < resized else "resized"
+            cells = f'<td><span class="dot" style="background:{COLORS[model]}"></span>{model}</td>'
+            cells += f'<td>{stats.loc[model, ("direct_64", "mean")]:.6f}</td>'
+            cells += f'<td{" class=best" if best == "direct" else ""}>{direct:.6f}</td>'
+            cells += f'<td{" class=best" if best == "resized" else ""}>{resized:.6f}</td>'
+            cells += f'<td>{stats.loc[model, ("change", "mean")]:+.6f}</td>'
+            cells += f"<td>{wins[model]} / {case_count}</td>"
+            rows_html += f"<tr>{cells}</tr>"
+        header = "".join(f"<th>{name}</th>" for name in
+                         ["Model", "Direct 64", "Direct 128", "Resize 64 → 128", "Resize − direct", "Resize wins"])
+        html(f'<table class="score"><tr>{header}</tr>{rows_html}</table>')
+        st.caption("★ = the better of the two 128 × 128 paths for that model. "
+                   "Resize wins = cases where resizing gives a lower error (each case averaged over the three seeds). "
+                   "Six decimals show the very small FNO difference.")
+
+        # Change for every case.
+        html('<div class="section"><div class="t" style="font-size:1.1rem">Change for every test case</div>'
+             '<div class="s">Resize − direct for each case, averaged over three seeds and sorted. '
+             'Below the dashed zero line, resizing is better. Each model has its own vertical scale.</div></div>')
+        per_case_change = cases.groupby(["model", "sample_id"], as_index=False)["change"].mean()
+        per_case_change["rank"] = per_case_change.groupby("model")["change"].rank(method="first")
+        columns = st.columns(3, gap="medium")
+        for column, model in zip(columns, MODELS):
+            data = per_case_change[per_case_change["model"] == model]
+            dots = alt.Chart(data).mark_circle(size=28, color=COLORS[model], opacity=0.9).encode(
+                x=alt.X("rank:Q", title="Cases, sorted", scale=alt.Scale(domain=[0, case_count + 1])),
+                y=alt.Y("change:Q", title="Resize − direct", axis=alt.Axis(format=".2~g")),
+                tooltip=[alt.Tooltip("sample_id:Q", title="Case ID"),
+                         alt.Tooltip("change:Q", title="Resize − direct", format=".6f")])
+            zero = alt.Chart(pd.DataFrame({"y": [0]})).mark_rule(strokeDash=[5, 4], color=MUTED).encode(y="y:Q")
+            with column:
+                html(f'<div style="font-weight:700;color:{COLORS[model]}">{model} · resize wins '
+                     f'{wins[model]} of {case_count}</div>')
+                show(dots + zero, 260)
+
+        # Example fields.
+        html('<div class="section"><div class="t" style="font-size:1.1rem">See it on one case</div>'
+             '<div class="s">Same colour limits in every row.</div></div>')
+        c1, c2 = st.columns(2)
+        example_seed = c1.selectbox("Training seed", SEEDS, key="interp_seed")
+        example_ids = examples[MODELS[0], example_seed]["example_id"].tolist()
+        example_id = c2.selectbox("Test case", example_ids, format_func=lambda i: f"Case {i}", key="interp_case")
+        rows = []
+        for model in MODELS:
+            saved = examples[model, example_seed]
+            index = saved["example_id"].tolist().index(example_id)
+            target, direct, resized = (saved[key][index, 0] for key in
+                                       ("target", "prediction_direct", "prediction_resized"))
+            rows.append([target, direct, resized, np.abs(direct - target), np.abs(resized - target)])
+        limit = max(np.abs(image).max() for row in rows for image in row[:3])
+        error_limit = max(image.max() for row in rows for image in row[3:])
+        error_map = LinearSegmentedColormap.from_list("error", [CARD, "#9887ef", "#f2eaff"])
+        titles = ["True vorticity", "Direct 128", "Resize 64 → 128", "|Direct − truth|", "|Resize − truth|"]
+
+        plt.rcParams.update({"text.color": TEXT, "axes.labelcolor": TEXT, "xtick.color": MUTED,
+                             "ytick.color": MUTED, "font.size": 10})
+        figure, axes = plt.subplots(3, 5, figsize=(15, 9.2), facecolor=PAGE)
+        for row_index, (model, row) in enumerate(zip(MODELS, rows)):
+            for col, image in enumerate(row):
+                axis = axes[row_index, col]
+                if col < 3:
+                    shown = axis.imshow(image, cmap="RdBu_r", vmin=-limit, vmax=limit, origin="lower")
+                else:
+                    shown = axis.imshow(image, cmap=error_map, vmin=0, vmax=error_limit, origin="lower")
+                axis.set_xticks([])
+                axis.set_yticks([])
+                for spine in axis.spines.values():
+                    spine.set_color(LINE)
+                if row_index == 0:
+                    axis.set_title(titles[col], fontsize=12, color=TEXT, pad=10)
+                if col == 0:
+                    axis.set_ylabel(model, fontsize=12, color=COLORS[model], fontweight="bold")
+                bar = figure.colorbar(shown, ax=axis, fraction=0.046, pad=0.03)
+                bar.outline.set_edgecolor(LINE)
+                bar.ax.tick_params(colors=MUTED, labelsize=8)
+        figure.tight_layout()
+        st.pyplot(figure, width="stretch")
+        plt.close(figure)
+
+# Data -----------------------------------------------------------------------
+with tabs[8]:
     st.markdown(f"""
 **Data folder used:** `{DATA_DIR}`
 
@@ -690,6 +852,7 @@ with tabs[7]:
 | Headline table and 64 → 128 change | notebook 08 |
 | U-Net and FNO per-seed, per-case, examples, timing | notebook 04 (full benchmark run) |
 | Poseidon-T results, per-case errors, examples | notebook 07 |
+| Resize vs direct (interpolation experiment) | notebook 08 (`results/metrics/interpolation`) |
 | Training curves and training times | run histories (`results/histories`) |
 | Data split | notebook 00 (split seed 42) |
 
