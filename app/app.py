@@ -49,7 +49,7 @@ ERAS = {
     "U-Net": {"era": "Era 2", "year": "2015", "kind": "Convolutional network",
               "idea": "Learns local patterns with small filters on a fixed pixel grid."},
     "FNO": {"era": "Era 4", "year": "2020", "kind": "Neural operator",
-            "idea": "Learns in Fourier space, so one model works on any grid size."},
+            "idea": "Learns in Fourier space, so the same weights also run directly on 128 × 128."},
     "Poseidon-T": {"era": "Era 5", "year": "2024", "kind": "Foundation model",
                    "idea": "Pretrained on many flow problems, then fine-tuned on ours."},
 }
@@ -398,8 +398,8 @@ findings = [
     ("Most accurate on its own grid", f"{at64['FNO'] / at64['Poseidon-T']:.1f}× lower error",
      f"Poseidon-T reaches {at64['Poseidon-T']:.3f} on 64 × 64, against {at64['FNO']:.3f} for the FNO "
      f"and {at64['U-Net']:.3f} for the U-Net.", COLORS["Poseidon-T"]),
-    ("Only one transfers to 128", "FNO: no change",
-     f"Tested on the finer grid, the U-Net error rises by {change_main['U-Net']:+.3f} and "
+    ("Only one runs directly on 128", "FNO: no change",
+     f"Run directly on the finer grid, the U-Net error rises by {change_main['U-Net']:+.3f} and "
      f"Poseidon-T's by {change_main['Poseidon-T']:+.3f}. The FNO stays at {at128['FNO']:.3f} "
      f"(change {change_main['FNO']:.1e}).",
      COLORS["FNO"]),
@@ -496,8 +496,8 @@ with tabs[1]:
     start_labels = alt.Chart(starts).mark_text(align="right", dx=-14, fontSize=12, color=MUTED).encode(
         x=alt.X("grid:N", sort=order), y="rel_l2_mean:Q", text="text:N")
     show(lines + names + start_labels, 420)
-    st.caption("A flat line means the model works on the finer grid without retraining. "
-               "The FNO learns in Fourier space, so its weights do not depend on the grid size.")
+    st.caption("Each model is trained on 64 × 64 and run directly on 128 × 128 without retraining. "
+               "A flat line means the error did not change. We tested only these two grid sizes.")
 
 # Every test case ------------------------------------------------------------
 with tabs[2]:

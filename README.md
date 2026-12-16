@@ -134,7 +134,9 @@ make_synthetic_ns.py  practice data in the real format (not the real data)
 compare_data.py       compares real and synthetic data
 requirements.txt, requirements-poseidon.txt
 results/              checkpoints, histories, metrics, figures (all ignored by Git)
-app/, configs/, src/  empty placeholders
+app/app.py            Streamlit dashboard comparing the three eras
+.streamlit/           dashboard theme
+configs/, src/        empty placeholders
 ```
 
 ## Comparison protocol
@@ -156,6 +158,26 @@ To recompute the experiment from the original test file and saved checkpoints, f
 Set `INTERPOLATION_RUN` to `"baselines"` in `.venv` and then `"poseidon"` in `.venv-poseidon`.
 Run through step 7 in each kernel. Switch back to `"saved"` and run all cells.
 The experiment writes `summary.csv`, `per_seed.csv` and `per_sample.csv` under `results/metrics/interpolation/`.
+
+## Dashboard
+
+The Streamlit dashboard in [`app/app.py`](app/app.py) compares the three models across eight tabs.
+It reads the saved results and does not need the dataset, checkpoints or a GPU.
+
+1. Install the packages with `python -m pip install -r requirements.txt` (this includes Streamlit).
+2. Extract the dashboard data so that `results/metrics/three_model_comparison.csv` exists inside one
+   of these folders. The app checks them in this order:
+   - the folder named by the `DASHBOARD_DATA_DIR` environment variable
+   - `app/data/`
+   - `~/Documents/Group15_dashboard_data/`
+3. From the repository root, run:
+
+```powershell
+streamlit run app/app.py
+```
+
+The dashboard opens at <http://localhost:8501>. Run it from the repository root so that the theme in
+`.streamlit/config.toml` is applied.
 
 ## Current test status
 
