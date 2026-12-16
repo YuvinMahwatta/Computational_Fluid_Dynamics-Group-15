@@ -54,6 +54,10 @@ The bold values compare the first three rows. We used base 4 because it is close
 size. Base 8 won U-Net validation. The reference run tests Poseidon-T on its fine-tuning grid
 at 128×128. FNO's mean error fell by about 0.00000224, so both scores round to 0.12886.
 
+For Poseidon-T, 64×64 refers to the grid used for fine-tuning on this task. The model was
+pretrained at 128×128 and internally resamples 64×64 inputs to 128×128. The main comparison
+therefore measures transfer to a finer input grid **without further training on this task**.
+
 ### Interpolation experiment
 
 For the same nine 64×64 checkpoints, we compared direct fine-grid inference with predicting on
@@ -67,6 +71,10 @@ original 128×128 target. Six decimals show the small FNO difference.
 | Poseidon-T | 0.502281 ± 0.097631 | **0.053477 ± 0.001193** | −0.448804 | 200 / 200 |
 
 We counted a case as improved when resizing lowered its error averaged across the three seeds.
+As a reference, resizing the **true** 64×64 vorticity with the same periodic bilinear method
+gave a mean error of 0.007990. This measures how much detail that method loses on these cases.
+Other interpolation methods can give different errors.
+
 See [notebook 08, steps 7–9](notebooks/08_poseidon_evaluation.ipynb) for the paired errors and field
 maps, and [the report notes](report_notes.md) for timings, model selection and limitations.
 
@@ -161,8 +169,13 @@ The experiment writes `summary.csv`, `per_seed.csv` and `per_sample.csv` under `
 
 ## Dashboard
 
-The Streamlit dashboard in [`app/app.py`](app/app.py) compares the three models across eight tabs.
+The Streamlit dashboard in [`app/app.py`](app/app.py) compares the three models across nine tabs.
 It reads the saved results and does not need the dataset, checkpoints or a GPU.
+
+Open **Resize vs direct** to compare the two ways of predicting a 128×128 field on the same
+200 test cases. This tab always compares both paths, regardless of the test-grid switch.
+It reads nine `.npz` files from `results/metrics/interpolation/`, one for each model and seed.
+If any are missing, the tab lists the required files and the other tabs remain available.
 
 1. Install the packages with `python -m pip install -r requirements.txt` (this includes Streamlit).
 2. Extract the dashboard data so that `results/metrics/three_model_comparison.csv` exists inside one
