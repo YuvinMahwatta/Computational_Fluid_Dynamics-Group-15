@@ -144,7 +144,6 @@ results/              checkpoints, histories, metrics, figures (all ignored by G
 app/app.py            Streamlit dashboard comparing the three eras
 app/data/             saved results the dashboard reads (kept in Git)
 .streamlit/           dashboard theme
-configs/, src/        empty placeholders
 ```
 
 ## Comparison protocol
