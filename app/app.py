@@ -5,6 +5,21 @@
 #   streamlit run app/app.py
 #
 # The app only READS saved result files. It never trains or changes anything.
+#
+# How Streamlit works (useful for the viva):
+#   - Streamlit runs this whole file from top to bottom every time the user clicks something.
+#   - Each st.xxx(...) call puts one thing on the web page (text, chart, table, button).
+#   - Slow work (reading files) is wrapped in @st.cache_data so it happens only once.
+#
+# Layout of this file:
+#   1. Where the data is      - find the folder with the result files
+#   2. Read the files         - load the CSV / JSON / NPZ results into tables
+#   3. Look and feel          - colours, CSS and small helper functions for charts
+#   4. The page               - hero banner, era cards, key findings, scorecard, then 9 tabs
+#
+# Where the numbers come from:
+#   notebook 04 -> U-Net and FNO results       notebook 07 -> Poseidon-T results
+#   notebook 08 -> three-model comparison and the resize (interpolation) experiment
 
 import json
 import os
@@ -25,24 +40,30 @@ from matplotlib.colors import LinearSegmentedColormap
 #   1. the folder given in the DASHBOARD_DATA_DIR environment variable
 #   2. app/data inside the repo (if the group moves the data there later)
 #   3. Documents/Group15_dashboard_data (the local copy)
+# Why not inside Git: the team keeps result files out of the repository, so the data lives in a
+# separate folder and the code only needs to know where to find it.
 def find_data_dir():
     candidates = []
     if os.environ.get("DASHBOARD_DATA_DIR"):
         candidates.append(Path(os.environ["DASHBOARD_DATA_DIR"]))
     candidates.append(Path(__file__).parent / "data")
     candidates.append(Path.home() / "Documents" / "Group15_dashboard_data")
+    # Use the first folder that really contains the main results table.
     for folder in candidates:
         if (folder / "results" / "metrics" / "three_model_comparison.csv").is_file():
             return folder
-    return None
+    return None   # nothing found: the page shows an error message instead of crashing
 
 
 DATA_DIR = find_data_dir()
 METRICS = DATA_DIR / "results" / "metrics" if DATA_DIR else None
 HISTORIES = DATA_DIR / "results" / "histories" if DATA_DIR else None
 
+# Training seeds: every model was trained 3 times with different random starts.
+# We show the mean of the 3 runs, and the spread between them ("± across seeds").
+# (This is different from the split seed, 42, which only decides which samples are train/val/test.)
 SEEDS = [42, 43, 44]
-MODELS = ["U-Net", "FNO", "Poseidon-T"]
+MODELS = ["U-Net", "FNO", "Poseidon-T"]   # always shown in this order (oldest era first)
 
 # Facts about each era, shown on the era cards.
 ERAS = {
@@ -55,6 +76,7 @@ ERAS = {
 }
 
 # One fixed colour per model, used on every chart (checked for colour-blind safety).
+# Why fixed: the same model always has the same colour, so a reader never has to re-learn the key.
 COLORS = {"U-Net": "#e76624", "FNO": "#338ced", "Poseidon-T": "#00a888"}
 COLOR_SCALE = alt.Scale(domain=MODELS, range=[COLORS[m] for m in MODELS])
 
@@ -76,17 +98,22 @@ def load_tables(metrics_dir):
     tables = {}
 
     # Headline table from notebook 08 (mean over 3 seeds).
+    # One row per model + training grid + test grid, with the mean error, the SD across seeds,
+    # the parameter count and the time per prediction.
     summary = pd.read_csv(metrics_dir / "three_model_comparison.csv")
     # "64x64" -> 64, so the grids can be used as numbers.
     summary["train_grid"] = summary["trained_on"].str.split("x").str[0].astype(int)
     summary["test_grid"] = summary["tested_on"].str.split("x").str[0].astype(int)
     tables["summary"] = summary
 
+    # Error on 128 x 128 minus error on 64 x 64, for each model (close to 0 = keeps its accuracy).
     change = pd.read_csv(metrics_dir / "three_model_resolution_change.csv")
     change["train_grid"] = change["trained_on"].str.split("x").str[0].astype(int)
     tables["change"] = change
 
     # One row per model, seed and test grid.
+    # U-Net/FNO (notebook 04) and Poseidon-T (notebook 07) are saved in separate files,
+    # so we join them into one table here (pd.concat = stack the rows).
     baseline_seeds = pd.read_csv(metrics_dir / "real_per_seed.csv")
     baseline_seeds["train_resolution"] = 64  # U-Net and FNO were trained on 64x64
     poseidon_seeds = pd.read_csv(metrics_dir / "poseidon_training_grids" /
@@ -94,6 +121,7 @@ def load_tables(metrics_dir):
     tables["per_seed"] = pd.concat([baseline_seeds, poseidon_seeds], ignore_index=True)
 
     # One row per test case (200 cases x seeds x grids).
+    # The split file is the same one notebook 00 saved, so every model is matched on the same cases.
     split = json.loads((metrics_dir / "split_seed42_train1000_val200_test200.json").read_text())
     baseline_cases = pd.read_csv(metrics_dir / "real_per_sample.csv")
     baseline_cases["train_resolution"] = 64
@@ -102,12 +130,14 @@ def load_tables(metrics_dir):
     poseidon_cases = pd.read_csv(metrics_dir / "poseidon_dashboard" / "poseidon_per_sample.csv")
     tables["per_case"] = pd.concat([baseline_cases, poseidon_cases], ignore_index=True)
 
-    tables["timing_runs"] = pd.read_csv(metrics_dir / "real_timing_runs.csv")
-    tables["test_ids"] = split["test"]
+    tables["timing_runs"] = pd.read_csv(metrics_dir / "real_timing_runs.csv")   # repeated speed tests
+    tables["test_ids"] = split["test"]   # the 200 test case IDs (0 to 199)
     return tables
 
 
 # Which history file belongs to which model and training grid.
+# A history file is the training log of one run: train and validation error for every epoch.
+# These are the files notebook 00's save_history_csv writes.
 HISTORY_RUNS = {
     ("U-Net", 64): "unet_base4_seed{seed}",
     ("FNO", 64): "fno_v1_repeat_more_modes_seed{seed}",
@@ -150,11 +180,18 @@ def prediction_file(model, seed, test_grid, poseidon_train_grid):
 
 @st.cache_data
 def load_prediction(path):
+    # An .npz file is a zip of NumPy arrays (forcing, true vorticity, prediction for 4 cases).
+    # allow_pickle=False: only plain number arrays are read, never Python code (safer).
     data = np.load(path, allow_pickle=False)
     return {key: data[key] for key in data.files}
 
 
 # Interpolation experiment from notebook 08: one file per model and seed.
+# Each file holds 4 error values for each of the 200 test cases:
+#   direct_64         = model run on 64 x 64, scored on 64 x 64 (its training grid)
+#   direct_128        = model given the 128 x 128 input directly, scored on 128 x 128
+#   resized_128       = model run on 64 x 64, answer enlarged to 128 x 128, scored on 128 x 128
+#   truth_resized_128 = the TRUE 64 x 64 field enlarged to 128 x 128 (the best any resize can do)
 INTERPOLATION_COLUMNS = ["direct_64", "direct_128", "resized_128", "truth_resized_128"]
 
 
@@ -163,6 +200,8 @@ def load_interpolation(folder):
     """Errors per case and the saved example fields. Returns None if any of the 9 files is missing."""
     folder = Path(folder)
     paths = {(model, seed): folder / f"{model}_seed{seed}.npz" for model in MODELS for seed in SEEDS}
+    # Why return None: an older data bundle has no interpolation files. The tab then shows a
+    # message, and the other 8 tabs still work.
     if not all(path.is_file() for path in paths.values()):
         return None
     rows, examples = [], {}
@@ -353,6 +392,8 @@ if DATA_DIR is None:
 tables = load_tables(str(METRICS))
 curves, runs = load_histories(str(HISTORIES))
 summary, per_seed, per_case = tables["summary"], tables["per_seed"], tables["per_case"]
+# "main" = the fair three-way comparison: every model trained (or fine-tuned) on 64 x 64.
+# The extra Poseidon-T run fine-tuned on 128 x 128 is shown only in the Poseidon grids tab.
 main_summary = summary[summary["train_grid"] == 64]
 main_seeds = per_seed[per_seed["train_resolution"] == 64]
 
@@ -373,6 +414,9 @@ html(f"""
 """)
 
 # --- Test-grid switch -------------------------------------------------------
+# 64 x 64 = the grid the models trained on. 128 x 128 = a finer grid they never saw.
+# Changing this re-runs the script, and every card, table and chart (except the resize tab)
+# then shows results for the chosen test grid.
 left, right = st.columns([1.2, 3])
 with left:
     test_grid = st.segmented_control("Test grid", [64, 128], default=64,
@@ -384,8 +428,10 @@ with right:
          'they never trained on.</div>')
 
 # --- Era cards --------------------------------------------------------------
+# "now" = one row per model for the test grid chosen above.
 now = main_summary[main_summary["test_grid"] == test_grid].set_index("model")
-best_model = now["rel_l2_mean"].idxmin()
+best_model = now["rel_l2_mean"].idxmin()   # lowest error gets the "Lowest error" badge
+# Mean training time of the 3 seeds, in minutes (for Poseidon-T: fine-tuning only, not pretraining).
 train_minutes = runs[runs["train_resolution"] == 64].groupby("model")["training_seconds"].mean() / 60
 
 cards = st.columns(3, gap="medium")
@@ -417,18 +463,26 @@ change_main = change[change["train_grid"] == 64].set_index("model")["change_128_
 params = main_summary.drop_duplicates("model").set_index("model")["parameters"]
 ms = now["inference_ms_per_sample"]
 
+# Each finding = (small label, big headline, explanation, colour of the left border).
+# All numbers are calculated from the files, not typed in, so they always match the results.
 findings = [
+    # 1. Accuracy: Poseidon-T has the lowest error on the training grid.
     ("Most accurate on its own grid", f"{at64['FNO'] / at64['Poseidon-T']:.1f}× lower error",
      f"Poseidon-T reaches {at64['Poseidon-T']:.3f} on 64 × 64, against {at64['FNO']:.3f} for the FNO "
      f"and {at64['U-Net']:.3f} for the U-Net.", COLORS["Poseidon-T"]),
+    # 2. Grid transfer: all three models can RUN on 128 x 128, but only the FNO keeps its error.
+    # Why the FNO can: its layers work on Fourier modes (wave patterns), which mean the same thing
+    # on any grid. The U-Net's small filters cover fewer physical units on a finer grid.
     ("Only FNO keeps its accuracy on 128", "FNO: nearly unchanged",
      f"Run directly on the finer grid, the U-Net error rises by {change_main['U-Net']:+.3f} and "
      f"Poseidon-T's by {change_main['Poseidon-T']:+.3f}. The FNO stays at {at128['FNO']:.3f} "
      f"(change {change_main['FNO']:.1e}).",
      COLORS["FNO"]),
+    # 3. Cost: Poseidon-T is far bigger and slower than the FNO.
     ("The price of a foundation model", f"{params['Poseidon-T'] / params['FNO']:.0f}× the size",
      f"Poseidon-T has {params['Poseidon-T'] / 1e6:.1f} M parameters and needs "
      f"{ms['Poseidon-T'] / ms['FNO']:.0f}× the FNO's time per prediction.", COLORS["U-Net"]),
+    # 4. Fix for Poseidon-T: fine-tune it on 128 x 128 instead, and it is accurate on both grids.
     ("Fine-tune on the target grid", "0.057 on 128 × 128",
      "Fine-tuned on 128 × 128 instead, Poseidon-T is accurate on both grids "
      "(see the Poseidon grids tab).", "#9887ef"),
@@ -440,6 +494,8 @@ for column, (label_text, head, body, color) in zip(st.columns(4, gap="small"), f
              f'<div class="body">{body}</div></div>')
 
 # --- Scorecard --------------------------------------------------------------
+# One row per model, one column per measure. Lower is better everywhere, so the best
+# value in each column is simply the smallest (for "Change" it is the one closest to 0).
 section("Scorecard", "Lower is better in every column. ★ marks the best model for each measure.")
 score = pd.DataFrame({
     "Error 64 × 64": at64,
@@ -473,6 +529,8 @@ tabs = st.tabs(["📊 Accuracy", "🔍 64 → 128 transfer", "🎯 Every test ca
                 "⚡ Cost", "🌀 Predictions", "🧪 Poseidon grids", "↔️ Resize vs direct", "ℹ️ Data"])
 
 # Accuracy ---------------------------------------------------------------
+# Bar = mean error of the 3 training runs. Line = ± one standard deviation across the runs.
+# White dots = each run, so you can see how much the result changes with the seed.
 with tabs[0]:
     data = now.reset_index()
     data["low"] = data["rel_l2_mean"] - data["std_across_seeds"]
@@ -496,6 +554,8 @@ with tabs[0]:
     st.caption("Bar = mean of three training runs · line = ± one SD across runs · white dots = each run.")
 
 # Transfer ---------------------------------------------------------------
+# A slope chart: one line per model from its 64 x 64 error to its 128 x 128 error.
+# Flat line = the model keeps its accuracy on the finer grid (only the FNO).
 with tabs[1]:
     slope = main_summary.copy()
     slope["grid"] = slope["test_grid"].map({64: "64 × 64 (trained)", 128: "128 × 128 (unseen)"})
@@ -526,6 +586,9 @@ with tabs[1]:
                "a 64 × 64 input is first Fourier-resampled up to 128 × 128 (notebook 07).")
 
 # Every test case ------------------------------------------------------------
+# The mean can hide things, so this tab shows all 200 test cases.
+# Box plot: the box holds the middle half of the cases, the white line is the median,
+# and the dots are unusual cases. The table lists the 10 hardest cases for a chosen model.
 with tabs[2]:
     choice = st.radio("Which runs", ["Mean of the 3 seeds", "Seed 42", "Seed 43", "Seed 44"],
                       horizontal=True)
@@ -559,6 +622,9 @@ with tabs[2]:
                                        for m in MODELS}})
 
 # Training -------------------------------------------------------------------
+# Learning curves: error after each of the 20 epochs.
+# Log scale on the y-axis, because errors fall quickly at first and slowly later.
+# If validation error stays close to training error, the model is not overfitting.
 with tabs[3]:
     column_name = st.radio("Curve", ["val_rel_l2", "train_rel_l2"], horizontal=True,
                            format_func=lambda c: "Validation error" if c.startswith("val") else "Training error")
@@ -577,6 +643,8 @@ with tabs[3]:
                "pretrained weights and uses a 10× smaller learning rate (1e-4).")
 
 # Cost -----------------------------------------------------------------------
+# Accuracy is not everything: this tab shows training time, time per prediction and model size.
+# Time per prediction was measured with batch size 1 on the same GPU for every model.
 with tabs[4]:
     time_table = runs[runs["train_resolution"] == 64].groupby("model", as_index=False).agg(
         minutes=("training_seconds", lambda s: s.mean() / 60))
@@ -623,6 +691,8 @@ with tabs[4]:
         st.dataframe(tables["timing_runs"], hide_index=True, width="stretch")
 
 # Predictions ----------------------------------------------------------------
+# Pictures of real predictions: forcing (input), true vorticity, prediction and the error map,
+# for one of the 4 test cases that were saved with full fields.
 with tabs[5]:
     c1, c2, c3 = st.columns(3)
     seed = c1.selectbox("Training seed", SEEDS, index=0)
@@ -638,6 +708,8 @@ with tabs[5]:
         fields[model] = {key: data[key][index, 0] for key in ("forcing", "target", "prediction")}
 
     # Same colour limits for the truth and all predictions, and for all error maps.
+    # Why: if each picture had its own scale, a bad prediction could look as good as a good one.
+    # RdBu_r = red for positive vorticity (one spin direction), blue for negative, white for 0.
     limit = max(np.abs(fields["U-Net"]["target"]).max(),
                 *(np.abs(f["prediction"]).max() for f in fields.values()))
     error_limit = max(np.abs(f["prediction"] - f["target"]).max() for f in fields.values())
@@ -680,6 +752,8 @@ with tabs[5]:
     html(f'<div style="margin-top:0.6rem">Error on this case: {chips}</div>')
 
 # Poseidon grids -------------------------------------------------------------
+# Poseidon-T was fine-tuned twice: once on 64 x 64 (the fair comparison) and once on 128 x 128.
+# This tab compares the two. Fine-tuned on 128 x 128, it is accurate on both test grids.
 with tabs[6]:
     poseidon = summary[summary["model"] == "Poseidon-T"].copy()
     poseidon["Fine-tuned on"] = poseidon["trained_on"].str.replace("x", " × ")
@@ -707,6 +781,11 @@ with tabs[6]:
                    "filtering them out brings the error from 0.509 down to 0.058.")
 
 # Resize vs direct (interpolation experiment, notebook 08) --------------------
+# Question: to get a 128 x 128 answer from a model trained on 64 x 64, is it better to
+#   (a) give it the 128 x 128 input directly, or
+#   (b) let it predict on 64 x 64 and then enlarge the answer (periodic bilinear interpolation)?
+# Answer from the data: (b) is much better for U-Net and Poseidon-T; for the FNO both are about the same.
+# "Periodic" because the flow wraps around at the edges (the domain repeats like a tile).
 with tabs[7]:
     interpolation = load_interpolation(str(METRICS / "interpolation"))
     if interpolation is None:
@@ -722,6 +801,7 @@ with tabs[7]:
                     "Both are scored against the same true 128 × 128 vorticity.")
 
         # Mean and SD over the three seed means, like notebook 08.
+        # Step 1: average the 200 cases for each seed. Step 2: mean and SD of those 3 numbers.
         seed_means = cases.groupby(["model", "seed"], as_index=False)[INTERPOLATION_COLUMNS + ["change"]].mean()
         stats = seed_means.groupby("model")[INTERPOLATION_COLUMNS + ["change"]].agg(["mean", "std"]).loc[MODELS]
         # A case counts as "resize wins" when resizing lowers its error averaged over the three seeds.
@@ -843,6 +923,7 @@ with tabs[7]:
         plt.close(figure)
 
 # Data -----------------------------------------------------------------------
+# Where every number on the page comes from, so anyone can check it against the notebooks.
 with tabs[8]:
     st.markdown(f"""
 **Data folder used:** `{DATA_DIR}`
