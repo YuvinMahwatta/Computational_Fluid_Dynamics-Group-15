@@ -144,7 +144,6 @@ requirements.txt, requirements-poseidon.txt
 results/              checkpoints, histories, metrics, figures (all ignored by Git)
 app/app.py            Streamlit dashboard comparing the three eras
 .streamlit/           dashboard theme
-configs/, src/        empty placeholders
 ```
 
 ## Comparison protocol
