@@ -26,7 +26,7 @@ Each notebook explains its own steps in markdown cells and short comments above 
 |---|---|---|---|---|
 | Yuvin Mahawatta | FNO member 2: shared data and training | Built the shared pipeline: saved split, 64 x 64 downsampling, normaliser, data loaders, loss, and the trainer with checkpoints and resume | `00` | Done |
 | Onara Gamage | U-Net member 1 and Poseidon-T implementation | Built and checked three U-Net sizes. Wrote the Poseidon foundation-model notebook | `01`, `07` | Done |
-| Senuli Wickramage | U-Net member 2 and Poseidon-T evaluation | Ran the U-Net experiments (tuning, three seeds, figures), and built a test and the checkpoint packaging script. Built notebook 08, which compares the U-Net, FNO and Poseidon from the saved results | `02`, `08` | Done |
+| Senuli Wickramage | U-Net member 2 and Poseidon-T evaluation | Ran the U-Net experiments (tuning, three seeds, figures), and built a test. Built notebook 08, which compares the U-Net, FNO and Poseidon from the saved results | `02`, `08` | Done |
 | Praveen Lakshitha | FNO member 1 | Integrated the official FNO, fixed the GPU FFT issue, tuned and trained it. Fine-tuned Poseidon-T on both grids with three seeds and added the interpolation experiment | `03`, `07`, `08` | Done |
 | Hashan Kumara | FNO member 3: evaluation and integration | Built the evaluation (error, timing, figures), the integration notebook, the data scripts and the report notes | `04`, `05` | Done |
 
