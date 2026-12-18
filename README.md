@@ -137,7 +137,6 @@ notebooks/
   07_poseidon_foundation_model.ipynb
   08_poseidon_evaluation.ipynb
 tests/                smoke tests 00 to 05 (synthetic data, they check the code only)
-scripts/              package_unet_checkpoints.py
 make_synthetic_ns.py  practice data in the real format (not the real data)
 compare_data.py       compares real and synthetic data
 requirements.txt, requirements-poseidon.txt
@@ -201,8 +200,7 @@ reproduced all seven figures and the comparison tables from the extracted dashbo
 
 The benchmark uses `x` for forcing and `y` for vorticity. Git ignores the dataset, checkpoints
 and generated results. Evaluating the trained models in notebooks 04 and 05 requires the real
-data and the matching checkpoints. The U-Net checkpoints can be packaged with
-`scripts/package_unet_checkpoints.py`.
+data and the matching checkpoints.
 
 ## More documentation
 
