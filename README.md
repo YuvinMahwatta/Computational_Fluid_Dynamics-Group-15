@@ -135,6 +135,7 @@ compare_data.py       compares real and synthetic data
 requirements.txt, requirements-poseidon.txt
 results/              checkpoints, histories, metrics, figures (all ignored by Git)
 app/app.py            Streamlit dashboard comparing the three eras
+app/data/             saved results the dashboard reads (kept in Git)
 .streamlit/           dashboard theme
 configs/, src/        empty placeholders
 ```
@@ -165,8 +166,8 @@ The Streamlit dashboard in [`app/app.py`](app/app.py) compares the three models 
 It reads the saved results and does not need the dataset, checkpoints or a GPU.
 
 1. Install the packages with `python -m pip install -r requirements.txt` (this includes Streamlit).
-2. Extract the dashboard data so that `results/metrics/three_model_comparison.csv` exists inside one
-   of these folders. The app checks them in this order:
+2. The dashboard data (about 18 MB of saved results) is already in `app/data/`, so no extra download
+   is needed. To use a different copy, put it in one of these folders. The app checks them in this order:
    - the folder named by the `DASHBOARD_DATA_DIR` environment variable
    - `app/data/`
    - `~/Documents/Group15_dashboard_data/`
