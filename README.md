@@ -26,7 +26,7 @@ Each notebook explains its own steps in markdown cells and short comments above 
 |---|---|---|---|---|
 | Yuvin Mahawatta | FNO member 2: shared data and training | Built the shared pipeline: saved split, 64 x 64 downsampling, normaliser, data loaders, loss, and the trainer with checkpoints and resume | `00` | Done |
 | Onara Gamage | U-Net member 1 and Poseidon-T implementation | Built and checked three U-Net sizes. Wrote the Poseidon foundation-model notebook | `01`, `07` | Done |
-| Senuli Wickramage | U-Net member 2 and Poseidon-T evaluation | Ran the U-Net experiments (tuning, three seeds, figures), and built a test and the checkpoint packaging script. Built notebook 08, which compares the U-Net, FNO and Poseidon from the saved results | `02`, `08` | Done |
+| Senuli Wickramage | U-Net member 2 and Poseidon-T evaluation | Ran the U-Net experiments (tuning, three seeds, figures), and built a test. Built notebook 08, which compares the U-Net, FNO and Poseidon from the saved results | `02`, `08` | Done |
 | Praveen Lakshitha | FNO member 1 | Integrated the official FNO, fixed the GPU FFT issue, tuned and trained it. Fine-tuned Poseidon-T on both grids with three seeds and added the interpolation experiment | `03`, `07`, `08` | Done |
 | Hashan Kumara | FNO member 3: evaluation and integration | Built the evaluation (error, timing, figures), the integration notebook, the data scripts and the report notes | `04`, `05` | Done |
 
@@ -137,12 +137,12 @@ notebooks/
   07_poseidon_foundation_model.ipynb
   08_poseidon_evaluation.ipynb
 tests/                smoke tests 00 to 05 (synthetic data, they check the code only)
-scripts/              package_unet_checkpoints.py
 make_synthetic_ns.py  practice data in the real format (not the real data)
 compare_data.py       compares real and synthetic data
 requirements.txt, requirements-poseidon.txt
 results/              checkpoints, histories, metrics, figures (all ignored by Git)
 app/app.py            Streamlit dashboard comparing the three eras
+app/data/             saved results the dashboard reads (kept in Git)
 .streamlit/           dashboard theme
 ```
 
@@ -177,8 +177,8 @@ It reads nine `.npz` files from `results/metrics/interpolation/`, one for each m
 If any are missing, the tab lists the required files and the other tabs remain available.
 
 1. Install the packages with `python -m pip install -r requirements.txt` (this includes Streamlit).
-2. Extract the dashboard data so that `results/metrics/three_model_comparison.csv` exists inside one
-   of these folders. The app checks them in this order:
+2. The dashboard data (about 18 MB of saved results) is already in `app/data/`, so no extra download
+   is needed. To use a different copy, put it in one of these folders. The app checks them in this order:
    - the folder named by the `DASHBOARD_DATA_DIR` environment variable
    - `app/data/`
    - `~/Documents/Group15_dashboard_data/`
@@ -199,8 +199,7 @@ reproduced all seven figures and the comparison tables from the extracted dashbo
 
 The benchmark uses `x` for forcing and `y` for vorticity. Git ignores the dataset, checkpoints
 and generated results. Evaluating the trained models in notebooks 04 and 05 requires the real
-data and the matching checkpoints. The U-Net checkpoints can be packaged with
-`scripts/package_unet_checkpoints.py`.
+data and the matching checkpoints.
 
 ## More documentation
 

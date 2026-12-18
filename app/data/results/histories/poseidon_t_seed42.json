@@ -1,0 +1,28 @@
+{
+  "run_name": "poseidon_t_seed42",
+  "pretrained_checkpoint": "camlab-ethz/Poseidon-T",
+  "training_config": {
+    "seed": 42,
+    "train_samples": 1000,
+    "val_samples": 200,
+    "test_samples": 200,
+    "train_resolution": 128,
+    "test_resolutions": [
+      64,
+      128
+    ],
+    "batch_size": 4,
+    "epochs": 20,
+    "learning_rate": 0.0001,
+    "weight_decay": 0.0,
+    "num_workers": 0
+  },
+  "split_seed": 42,
+  "best_epoch": 20,
+  "best_val_rel_l2": 0.05931413209065795,
+  "parameters": 20742962,
+  "training_seconds": 1147.3425606000237,
+  "device": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "pytorch": "2.9.1+cu126",
+  "transformers": "4.46.3"
+}

@@ -7,6 +7,8 @@ venv/
 
 # Data and generated model artifacts
 data/
+# keep the small dashboard results in Git so anyone can run the Streamlit app
+!app/data/
 checkpoints/
 data/raw/
 data/processed/
